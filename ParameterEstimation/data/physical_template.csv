@@ -1,0 +1,9 @@
+parameter,value,unit,method
+m0,,kg,scale
+m1,,kg,scale
+L0,,m,caliper
+l1,,m,balance
+Rm,,ohm,multimeter
+N,,ratio,datasheet or measurement
+Kt,,Nm/A,calibration
+Ke,,Vs/rad,calibration
