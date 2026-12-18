@@ -2,13 +2,16 @@
 bigBenRoot = fileparts(mfilename('fullpath'));
 addpath(bigBenRoot, fullfile(bigBenRoot,'Modeling'), ...
     fullfile(bigBenRoot,'Modeling','Subsystems'), ...
-    fullfile(bigBenRoot,'Control'), fullfile(bigBenRoot,'URDF'));
+    fullfile(bigBenRoot,'Control'), fullfile(bigBenRoot,'URDF'), ...
+    fullfile(bigBenRoot,'URDF','BigBen','meshes'));
+bigBenReleaseDeg = 175; % 0 upright, 180 hanging. Use 5 for balance tests.
 
 bigBenData = load(fullfile(bigBenRoot,'Modeling','Linearization','linsys2.mat'), ...
     'linsys2','plantEvidence');
 bigBenUpright = bigBenData.plantEvidence.operatingOutputs(3);
 [A,B,motor,K_pp_sim,K_lqr_sim,pidGains] = prepareBigBen(bigBenData.linsys2);
-fprintf('\nBigBen gains loaded. Selector: 1 PID, 2 pole placement, 3 LQR, 4 zero volts.\n');
+design_simscape_swingup
+fprintf('\nBigBen gains loaded. Selector: 1 PID, 2 pole placement, 3 LQR, 4 zero volts. Hybrid also has 5 swing-up and 6 Stateflow.\n');
 fprintf('Raw pendulum upright: %.9g rad. Set a release angle relative to this value.\n', bigBenUpright);
 
 function [A,B,motor,K_pp_sim,K_lqr_sim,pidGains] = prepareBigBen(linsys1)

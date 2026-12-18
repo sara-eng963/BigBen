@@ -5,15 +5,15 @@
 % Source: URDF/BigBen/urdf/BigBen.urdf
 % Link: Pendulum_Link
 
-swingup.m1 = 0.00623894201938813;
+swingup.m1 = 0.0281833424066141;
 
-comX = 0.0233697337889704;
-comY = 3.37952244859885e-05;
+comX = -1.01947168590446e-09;
+comY = -0.0405752305548605;
 
 swingup.l1 = hypot(comX, comY);
 
-swingup.J1r = 5.57540989191825e-06;
-swingup.g = 9.81;
+swingup.J1r = 6.44105379057854e-05;
+swingup.g = 9.80665;
 
 %% 2. Pendulum pivot inertia
 
@@ -37,7 +37,7 @@ fprintf('Target energy: %.9f J\n', swingup.Etarget);
 
 %% 5. Preliminary controller tuning
 
-swingup.K_SU = -250;
+swingup.K_SU = -120;
 swingup.Vmax = 12;
 
 SU_Jp = swingup.Jp;
@@ -56,5 +56,5 @@ SU_stabController = 3; % 1=PID, 2=PP, 3=LQR
 
 %% 6. Rotary arm centering and damping
 
-SU_Kp_arm = 0.25;
-SU_Kd_arm = 0;
+SU_Kp_arm = 0.5;
+SU_Kd_arm = 0.1;
