@@ -23,7 +23,7 @@ Log with both joints stationary and pendulum hanging, 0.1 s baseline,
 0.4 s pulse, and 3 s after motor disable. Use 3,-3,5,-5 V for estimation;
 4,-4 V for independent validation. Keep the 200 degree arm software
 cutoff and a physical power disconnect; the cutoff does not stop coasting.
-Confirm pendulum resolution 2320 counts/rev and signs before use.
+Use the working pendulum encoder configuration of 2400 counts/rev (600 PPR x4); verify calibration and signs before use.
 
 For each cleaned CSV:
 ```matlab
