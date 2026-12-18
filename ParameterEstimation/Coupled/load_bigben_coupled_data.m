@@ -1,18 +1,29 @@
-function [u,arm_pos,arm_vel,pend_pos,pend_vel] = load_bigben_coupled_data(file)
-% Read one cleaned CSV from the coupled logger. Use each as a separate
-% experiment in Simulink Parameter Estimator. No filtering or resampling.
-T = readtable(file);
-required = {'time','input','arm_position','arm_velocity',...
-            'pendulum_position','pendulum_velocity'};
-assert(all(ismember(required,T.Properties.VariableNames)),...
-    'CSV is missing a required column.');
-values = T{:,required};
-assert(size(values,1) >= 2 && all(isfinite(values(:))) && ...
-    all(diff(T.time)>0),'Invalid or non-increasing sample times.');
-t = T.time - T.time(1);
-u = setinterpmethod(timeseries(T.input,t),'zoh');
-arm_pos = timeseries(T.arm_position,t);
-arm_vel = timeseries(T.arm_velocity,t);
-pend_pos = timeseries(T.pendulum_position,t);
-pend_vel = timeseries(T.pendulum_velocity,t);
+function data = load_bigben_coupled_data()
+% Read corrected CSV files without modifying samples or timestamps.
+root = fullfile(fileparts(mfilename('fullpath')),'data');
+groups = {'estimation','validation'};
+names = {{'test_3V','test_neg3V','test_5V','test_neg5V','test_8V'}, ...
+         {'test_4V','test_neg4V'}};
+data = struct();
+for groupIndex = 1:2
+    for trialIndex = 1:numel(names{groupIndex})
+        name = names{groupIndex}{trialIndex};
+        file = fullfile(root,groups{groupIndex},[name '.csv']);
+        T = readtable(file);
+        expected = {'time','input','arm_position','arm_velocity', ...
+                    'pendulum_position','pendulum_velocity'};
+        assert(isequal(T.Properties.VariableNames,expected), ...
+            'Unexpected CSV columns in %s',file);
+        assert(height(T)==701 && all(diff(T.time)>0), ...
+            'Unexpected timestamps in %s',file);
+        trial = struct();
+        for column = 2:numel(expected)
+            signal = expected{column};
+            trial.(signal) = timeseries(T.(signal),T.time);
+        end
+        trial.input.DataInfo.Interpolation = tsdata.interpolation('zoh');
+        trial.time = T.time;
+        data.(name) = trial;
+    end
+end
 end
