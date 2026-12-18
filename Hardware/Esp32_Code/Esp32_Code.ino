@@ -22,7 +22,7 @@ const uint32_t BAUD = 460800;
 const uint32_t SAMPLE_US = 10000;        // 100 Hz
 const uint32_t WATCHDOG_US = 50000;     // 50 ms without 'U' -> motor off
 const float SUPPLY_V = 12.0f;           // 100 % duty = this voltage (measure it)
-const float MAX_V = 5.0f;               // first-test voltage limit
+const float MAX_V = 12.0f;              // = supply; the PC-side model sets the real cap per run
 const int ARM_CPR = 1480;
 const float ARM_LIMIT_DEG = 120.0f;     // each side of the zero; set to your real limit
 const int32_t ARM_LIMIT_COUNTS = (int32_t)(ARM_CPR * ARM_LIMIT_DEG / 360.0f);

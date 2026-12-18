@@ -1,0 +1,9 @@
+trial,controller,tag,gainScale,fricScale,vdead,vmax,longestHold_s,totalStab_s,attempts,armRange_deg,satFrac,log
+1,lqr,KA 5V fric1,1,1,0,5,0,0,0,NaN,NaN,C:\Users\theha\OneDrive - Faculty of Engineering Ain Shams University\7th Semester\Modern Control\Project\BigBen\Hardware\MATLAB\..\Logs\hil_20261218_201417.csv
+2,lqr,KA 5V fric1,1,1,0,5,0,0,0,NaN,NaN,C:\Users\theha\OneDrive - Faculty of Engineering Ain Shams University\7th Semester\Modern Control\Project\BigBen\Hardware\MATLAB\..\Logs\hil_20261218_201434.csv
+3,lqr,KA 5V fric.5,1,0.5,0,5,1.76000000000004,1.76000000000004,1,115.783783783784,0.1875,C:\Users\theha\OneDrive - Faculty of Engineering Ain Shams University\7th Semester\Modern Control\Project\BigBen\Hardware\MATLAB\..\Logs\hil_20261218_201450.csv
+4,lqr,KA 5V fric.5,1,0.5,0,5,1.18,1.18,1,119.675675675676,0.533898305084746,C:\Users\theha\OneDrive - Faculty of Engineering Ain Shams University\7th Semester\Modern Control\Project\BigBen\Hardware\MATLAB\..\Logs\hil_20261218_201505.csv
+5,lqr,KC 5V fric1,1,1,0,5,3.4,3.4,1,92.6756756756754,0.247058823529412,C:\Users\theha\OneDrive - Faculty of Engineering Ain Shams University\7th Semester\Modern Control\Project\BigBen\Hardware\MATLAB\..\Logs\hil_20261218_201520.csv
+6,lqr,KC 5V fric1,1,1,0,5,0.599999999999999,0.959999999999998,2,32.8378378378381,0.5,C:\Users\theha\OneDrive - Faculty of Engineering Ain Shams University\7th Semester\Modern Control\Project\BigBen\Hardware\MATLAB\..\Logs\hil_20261218_201535.csv
+7,lqr,KA 3V fric1,1,1,0,3,0.45,0.780000000000001,2,9.97297297297298,0.511111111111111,C:\Users\theha\OneDrive - Faculty of Engineering Ain Shams University\7th Semester\Modern Control\Project\BigBen\Hardware\MATLAB\..\Logs\hil_20261218_201550.csv
+8,lqr,KA 3V fric1,1,1,0,3,0.890000000000001,1.94,3,31.1351351351352,0.48314606741573,C:\Users\theha\OneDrive - Faculty of Engineering Ain Shams University\7th Semester\Modern Control\Project\BigBen\Hardware\MATLAB\..\Logs\hil_20261218_201604.csv

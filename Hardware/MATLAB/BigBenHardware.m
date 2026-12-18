@@ -40,6 +40,7 @@ classdef BigBenHardware < matlab.System
         logData = zeros(0,11)
         logN = 0
         sentDisable = false
+        stopCount = 0
         enableSent = false
     end
 
@@ -49,11 +50,13 @@ classdef BigBenHardware < matlab.System
             obj.logData = zeros(24000, 11);
             obj.logN = 0; obj.fresh = false; obj.prevSeq = NaN; obj.prevT = NaN;
             obj.prevX = [0; 0]; obj.w = [0; 0]; obj.t0 = NaN; obj.skipped = 0;
-            obj.stepCount = 0; obj.sentDisable = false; obj.enableSent = false;
+            obj.stepCount = 0; obj.stopCount = 0; obj.sentDisable = false; obj.enableSent = false;
             if ~obj.SimMode
                 obj.sp = serialport("COM" + string(obj.ComPort), obj.cfg.baud, "Timeout", 0.5);
                 configureTerminator(obj.sp, "LF");
                 pause(2); flush(obj.sp);          % opening the port resets the ESP32
+                cueFcn = getappdata(0, 'BigBenCue');   % optional "GO" message (bigben_hil_tune)
+                if isa(cueFcn, 'function_handle'), cueFcn(); end
                 % E1 is sent in the first step, right before the first U: the model
                 % initialisation takes longer than the firmware's 50 ms watchdog.
             end
@@ -76,9 +79,12 @@ classdef BigBenHardware < matlab.System
                     obj.enableSent = true;
                 end
                 writeline(obj.sp, sprintf("U%.3f", u));
-                if mode == 3 && ~obj.sentDisable      % safe stop: drop the enable too
-                    writeline(obj.sp, "E0");
-                    obj.sentDisable = true;
+                if mode == 3 && ~obj.sentDisable      % safe stop: drop the enable once the arm has slowed
+                    obj.stopCount = obj.stopCount + 1;   % (the chart brakes meanwhile); never wait more than 1.5 s
+                    if abs(y(2)) < 0.5 || obj.stopCount > 150
+                        writeline(obj.sp, "E0");
+                        obj.sentDisable = true;
+                    end
                 end
             end
             obj.stepCount = obj.stepCount + 1;

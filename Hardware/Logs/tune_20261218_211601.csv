@@ -1,0 +1,4 @@
+trial,controller,tag,gainScale,fricScale,vdead,vmax,longestHold_s,totalStab_s,attempts,armRange_deg,satFrac,armMax_deg,tCapture_s,log
+1,lqr,SU 8V Kd1.5,1,0.5,1,8,0,0,0,NaN,NaN,30.8918918918919,NaN,C:\Users\theha\OneDrive - Faculty of Engineering Ain Shams University\7th Semester\Modern Control\Project\BigBen\Hardware\MATLAB\..\Logs\hil_20261218_211511.csv
+2,lqr,SU 8V Kd1.5,1,0.5,1,8,0,0,0,NaN,NaN,37.2162162162162,NaN,C:\Users\theha\OneDrive - Faculty of Engineering Ain Shams University\7th Semester\Modern Control\Project\BigBen\Hardware\MATLAB\..\Logs\hil_20261218_211537.csv
+3,lqr,SU 8V Kd1.5,1,0.5,1,8,0,0,0,NaN,NaN,32.3513513513514,NaN,C:\Users\theha\OneDrive - Faculty of Engineering Ain Shams University\7th Semester\Modern Control\Project\BigBen\Hardware\MATLAB\..\Logs\hil_20261218_211601.csv
