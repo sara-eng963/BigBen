@@ -1,5 +1,5 @@
 %% Furuta Pendulum | Full Nonlinear Mechanical Model
-% Self-contained MATLAB script using the full three-inertia equations.
+% MATLAB script using the full three-inertia equations.
 %
 % Coordinate convention
 %   theta0 : arm azimuth, positive counterclockwise viewed from +z [rad]
@@ -10,25 +10,16 @@
 % Model
 %   M(q)*qdd + c(q,qd) + g(q) + d(qd) = [tau; 0]
 %
-% The numerical values below are synthetic validation values from the
-% report. Replace them with measured/CAD values before using this model for
-% hardware design or control tuning.
+% Uses the team fit. This mechanical test accepts shaft torque directly.
 
 clearvars;
 close all;
 clc;
 
 %% Parameters (SI units)
-p.J0      = 0.0045;    % Effective arm/base inertia, excluding pendulum [kg*m^2]
-p.m1      = 0.12;      % Pendulum mass [kg]
-p.L0      = 0.18;      % Base axis to pendulum pivot [m]
-p.lc      = 0.14;      % Pendulum pivot to center of mass [m]
-p.J1r     = 0.0009;    % Pendulum COM inertia about hinge/radial axis [kg*m^2]
-p.J1t     = 0.0009;    % Pendulum COM transverse inertia in swing plane [kg*m^2]
-p.J1a     = 0.00003;   % Pendulum COM longitudinal inertia [kg*m^2]
-p.b0      = 0.004;     % Arm viscous damping [N*m*s/rad]
-p.b1      = 0.0015;    % Pendulum-joint viscous damping [N*m*s/rad]
-p.gravity = 9.81;      % Gravitational acceleration [m/s^2]
+p = furuta_parameters();
+p.lc = p.l1;
+p.gravity = p.g;
 
 validateParameters(p);
 
@@ -137,8 +128,8 @@ c = [2*delta*s1*c1*theta0dot*theta1dot - B*s1*theta1dot^2; ...
 g = [0; ...
     -p.m1*p.gravity*p.lc*s1];
 
-d = [p.b0*theta0dot; ...
-     p.b1*theta1dot];
+d = [p.b0*theta0dot + p.Fc0*max(-1,min(1,theta0dot/p.eps0)); ...
+     p.b1*theta1dot + p.Fc1*max(-1,min(1,theta1dot/p.eps1))];
 
 tau = tauFcn(t, x);
 qdd = M \ ([tau; 0] - c - g - d);

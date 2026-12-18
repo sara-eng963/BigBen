@@ -34,6 +34,9 @@ pidT = pidCraw(pidOutputIdx,:);
 assert(rank(pidT) == 4,'BigBenPID:InvalidPlant','State outputs must be independent.');
 pidA = pidT*pidAraw/pidT;
 pidB = pidT*pidBraw;
+% Local slope of the arm friction compensation at zero speed.
+pidFit = furuta_parameters();
+pidA = pidA + pidB*[0 pidFit.Fc0*pidFit.Rm/(pidFit.Kt*pidFit.eps0) 0 0];
 pidOpenPoles = eig(pidA);
 fprintf('\n===== BIGBEN ACTUAL PLANT OPEN-LOOP POLES =====\n');
 disp(pidOpenPoles);
@@ -49,7 +52,7 @@ assert(rank(ctrb(pidTracking,pidInput)) == 5, 'BigBenPID:InvalidPlant', ...
     'The actual plant with arm integral action must be controllable.');
 
 % Keep the pole-placement benchmark dynamics and add one slow integral pole.
-pidTargets = [-2+sqrt(12)*1i, -2-sqrt(12)*1i, -40, -50, -1];
+pidTargets = [-1+sqrt(3)*1i, -1-sqrt(3)*1i, -15, -60, -1];
 pidLegacyTrial = exist('pidTrial','var') && isstruct(pidTrial) && isscalar(pidTrial);
 if pidLegacyTrial
     pidK = [pidTrial.KpArm pidTrial.KdArm pidTrial.KpPend pidTrial.KdPend 0];

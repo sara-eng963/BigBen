@@ -22,6 +22,7 @@
 %% 1. Symbols (simulation interface -- keep state order consistent)
 syms theta0 theta1 dtheta0 dtheta1 ddtheta0 ddtheta1 real
 syms J0 J1r J1t J1a m1 L0 l1 g b0 b1 real
+syms Fc0 Fc1 eps0 eps1 positive
 syms tau Vm im Rm Kt Ke real
 
 q   = [theta0; theta1];
@@ -91,10 +92,11 @@ E_dot = simplify( ...
 fprintf('\n===== ENERGY DERIVATIVE =====\n');
 pretty(E_dot);
 %% 3. Joint forces and motor model -- TEAMMATES EDIT HERE
-% Friction: viscous torque opposes motion at both joints.
+% Linear transition to Coulomb friction, clipped outside +/- width.
+clip = @(w,width) (abs(w+width)-abs(w-width))/(2*width);
 % Passive pendulum has no applied motor torque.
-Q = [tau - b0*dtheta0;
-     -b1*dtheta1];
+Q = [tau - b0*dtheta0 - Fc0*clip(dtheta0,eps0);
+     -b1*dtheta1 - Fc1*clip(dtheta1,eps1)];
 
 % Simplified DC motor: Lm = 0, direct-drive, tau = Kt * im.
 % Because current is algebraic, the plant has FOUR states, not five.
@@ -145,7 +147,7 @@ xdot = simplify([dtheta0; accelerations(1); dtheta1; accelerations(2)]);
 % A single ordered parameter vector provides a stable simulation interface.
 
 params = [J0; J1r; J1t; J1a; m1; L0; l1; g; ...
-          b0; b1; Rm; Kt; Ke];
+          b0; b1; Rm; Kt; Ke; Fc0; Fc1; eps0; eps1];
 
 plantFcn = matlabFunction(xdot, 'Vars', {x, u, params});
 
@@ -159,7 +161,7 @@ ddtheta0_des = -K_swing * E_error * ...
 
 % Simplified energy transfer for controller design
 E_dot_approx = simplify(subs( ...
-    E_dot_coupled, [b1, dtheta0], [0, 0]));
+    E_dot_coupled, [b1, Fc1, dtheta0], [0, 0, 0]));
 
 % Verify energy derivative under the control law
 E_dot_controlled = simplify(subs( ...
@@ -221,7 +223,7 @@ if showDashboard
     viewerMath(ax, .65, prettyLatex(voltageEqs(1)), 12);
     viewerLabel(ax, .49, 'Passive pendulum', 11);
     viewerMath(ax, .38, prettyLatex(voltageEqs(2)), 12);
-    viewerLabel(ax, .21, 'Both equations include viscous friction', 11);
+    viewerLabel(ax, .21, 'Both joints include viscous and Coulomb friction', 11);
 
     ax = viewerAxes(tabMotor);
     viewerLabel(ax, .89, 'Motor and state definition', 17);

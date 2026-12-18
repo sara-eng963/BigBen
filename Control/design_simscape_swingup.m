@@ -1,19 +1,9 @@
-
-%% BigBen - Energy-Based Swing-Up Controller Design
-
-%% 1. Physical parameters
-% Source: URDF/BigBen/urdf/BigBen.urdf
-% Link: Pendulum_Link
-
-swingup.m1 = 0.0281833424066141;
-
-comX = -1.01947168590446e-09;
-comY = -0.0405752305548605;
-
-swingup.l1 = hypot(comX, comY);
-
-swingup.J1r = 6.44105379057854e-05;
-swingup.g = 9.80665;
+%% Team identification, with pendulum inertia about its COM
+fit = furuta_parameters();
+swingup.m1 = fit.m1;
+swingup.l1 = fit.l1;
+swingup.J1r = fit.J1r;
+swingup.g = fit.g;
 
 %% 2. Pendulum pivot inertia
 
@@ -37,7 +27,7 @@ fprintf('Target energy: %.9f J\n', swingup.Etarget);
 
 %% 5. Preliminary controller tuning
 
-swingup.K_SU = -120;
+swingup.K_SU = -200;
 swingup.Vmax = 12;
 
 SU_Jp = swingup.Jp;
@@ -56,5 +46,5 @@ SU_stabController = 3; % 1=PID, 2=PP, 3=LQR
 
 %% 6. Rotary arm centering and damping
 
-SU_Kp_arm = 0.5;
-SU_Kd_arm = 0.1;
+SU_Kp_arm = 2;
+SU_Kd_arm = 0;

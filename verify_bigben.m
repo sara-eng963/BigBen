@@ -2,10 +2,11 @@
 start_bigben
 disp(which('BigBen_Plant'))
 for name={'Direct_Arm.STL','Direct_Base.STL','Pendulum_Link.STL'}
- path=which(name{1});disp(path);assert(startsWith(path,bigBenRoot))
+ meshFile=which(name{1});disp(meshFile);assert(startsWith(meshFile,bigBenRoot))
 end
 assert(abs(bigBenUpright)<1e-9)
-assert(abs(SU_Etarget-0.022428703)<1e-8)
+assert(isequal(fit,bigBenData.plantEvidence.fit))
+assert(abs(SU_Etarget-2*fit.m1*fit.g*fit.l1)<1e-12)
 mdl='BigBen_Controller_Test';load_system(mdl);
 in=Simulink.SimulationInput(mdl);
 in=in.setVariable('bigBenReleaseDeg',0);
@@ -21,21 +22,36 @@ assert(max(abs(out.logsout.get('Voltage').Values.Data))<1e-10)
 disp('Observed initial state, mean derivative over 50 ms and peak drift');disp([x0 dx dr])
 assert(max(abs(x0))<1e-9 && max(abs(dx))<1e-8)
 disp('EQUILIBRIUM VERIFIED')
-robot=importrobot(fullfile(bigBenRoot,'URDF','BigBen','urdf','BigBen.urdf'),'MeshPath',fullfile(bigBenRoot,'URDF'));
-robot.DataFormat='column';robot.Gravity=[0 0 -9.80665];
-M=massMatrix(robot,[0;0]);disp('URDF mass matrix');disp(M)
-F=@(q,v,u) forwardDynamics(robot,q,v,[(u-motor.Ke*v(1))*motor.Kt/motor.Rm;0]);
-h=0.001;z=zeros(2,1);
-A2=[0 1 0 0;0 0 0 0;0 0 0 1;0 0 0 0];
-for i=1:4
- d=zeros(4,1);d(i)=h;q=d([1 3]);v=d([2 4]);
- A2([2 4],i)=(F(q,v,0)-F(-q,-v,0))/(2*h);
-end
-B2=zeros(4,1); B2([2 4])=F(z,z,1)-F(z,z,0);
-disp('Direct URDF A and B');disp([A2 B2])
-fprintf('Maximum difference from Simscape %g\n',max(abs([A2-A B2-B]),[],'all'))
-assert(max(abs([A2-A B2-B]),[],'all')<1e-8)
-disp('URDF VERIFIED')
+% The URDF defines the visible geometry. Check the identified dynamics
+% independently from the mass matrix and the near-zero friction slopes.
+M = [fit.J0+fit.m1*fit.L0^2+fit.J1a, fit.m1*fit.L0*fit.l1;
+     fit.m1*fit.L0*fit.l1, fit.J1r+fit.m1*fit.l1^2];
+D0 = fit.b0+fit.Fc0/fit.eps0+fit.Kt*fit.Ke/fit.Rm;
+D1 = fit.b1+fit.Fc1/fit.eps1;
+AB = [0 1 0 0 0; zeros(1,5); 0 0 0 1 0; zeros(1,5)];
+AB([2 4],:) = M \ [0 -D0 0 0 fit.Kt/fit.Rm; 0 0 fit.m1*fit.g*fit.l1 -D1 0];
+err = max(abs(AB-[A B]),[],'all');
+fprintf('Identified linearization max difference %.6g\n',err)
+assert(all(abs(AB-[A B]) < 1e-7 + 1e-6*abs(AB),'all'))
+
+% The zero-voltage selector bypasses friction compensation even in motion.
+in=in.setVariable('bigBenReleaseDeg',5);
+in=in.setModelParameter('StopTime','0.3');
+out=sim(in);
+assert(max(abs(out.logsout.get('Voltage').Values.Data))<1e-10)
+assert(max(abs(out.logsout.get('qd1').Values.Data))>0.01)
+assert(max(abs(out.logsout.get('qd0').Values.Data))>1e-6)
+disp('Moving zero-voltage test passed.')
+
+% Standalone energy mode should move the arm, with no automatic capture.
+in=Simulink.SimulationInput('BigBen_Hybrid');
+in=in.setVariable('bigBenReleaseDeg',175);
+in=in.setBlockParameter('BigBen_Hybrid/Controller','Value','5');
+in=in.setModelParameter('StopTime','1','ReturnWorkspaceOutputs','on');
+out=sim(in);
+peak=max(abs(out.logsout.get('Vm').Values.Data));
+assert(peak>0 && peak<=12.00001 && abs(out.tout(end)-1)<1e-6)
+disp('Standalone swing-up smoke test passed.')
 
 % Balance and Stateflow swing-up with both release signs.
 for hybrid=[false true]
@@ -76,3 +92,4 @@ for hybrid=[false true]
  end
 end
 disp('All 12 controller cases passed.')
+

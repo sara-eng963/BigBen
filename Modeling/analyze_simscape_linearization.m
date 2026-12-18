@@ -1,11 +1,6 @@
-
 %% SECTION 1 - DC Motor Parameters
-% Independent electrical motor assumptions.
-% Mechanical parameters are defined in the imported URDF.
-
-motor.Rm = 8.0;     % Armature resistance [ohm]
-motor.Kt = 0.05;    % Torque constant [N*m/A]
-motor.Ke = 0.05;    % Back-EMF constant [V*s/rad]
+fit = furuta_parameters();
+motor = struct('Rm',fit.Rm,'Kt',fit.Kt,'Ke',fit.Ke);
 
 fprintf('\n===== DC MOTOR PARAMETERS =====\n');
 fprintf('Rm = %.4f ohm\n', motor.Rm);
@@ -63,6 +58,9 @@ B = T*B_sim;
 C = eye(4);
 D = zeros(4,1);
 
+% The command adds clipped arm friction feedforward before the 12 V limit.
+% Keep A as the physical voltage-input plant. Design for this local feedback.
+Acomp = A + B*[0 fit.Fc0*fit.Rm/(fit.Kt*fit.eps0) 0 0];
 sys_sim = ss(A, B, C, D);
 sys_sim.InputName = {'Motor Voltage'};
 sys_sim.OutputName = cellstr(requiredOutputs);

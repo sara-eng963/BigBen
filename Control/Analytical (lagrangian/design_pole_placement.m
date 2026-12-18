@@ -13,9 +13,9 @@ clc;
 
 % Locate shared modelling functions
 controlFolder = fileparts(mfilename('fullpath'));
-projectFolder = fileparts(controlFolder);
+projectFolder = fileparts(fileparts(controlFolder));
 
-addpath(fullfile(projectFolder, 'Modeling'));
+addpath(fullfile(projectFolder, 'Modeling','Analytical (lagrangian)'));
 
 %% 1. Load Upright Linearized Model
 % Reuse the existing mathematical model.

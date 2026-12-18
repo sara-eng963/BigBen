@@ -36,17 +36,17 @@ stateScales = [armAngleScale;
                pendSpeedScale];
 
 % Bryson's rule
-Q_lqr_sim = diag([1, 0.1, 100, 10]);
-R_lqr_sim = 100;
+Q_lqr_sim = diag([1, 0.04, 10, 0.1]);
+R_lqr_sim = 1;
 
 %% 3. Calculate LQR gain
 
 [K_lqr_sim, S_lqr_sim, P_lqr_sim] = ...
-    lqr(A, B, Q_lqr_sim, R_lqr_sim);
+    lqr(Acomp, B, Q_lqr_sim, R_lqr_sim);
 
 %% 4. Verify closed-loop stability
 
-Acl_lqr_sim = A - B*K_lqr_sim;
+Acl_lqr_sim = Acomp - B*K_lqr_sim;
 
 actualPoles = eig(Acl_lqr_sim);
 
@@ -80,4 +80,4 @@ fprintf('Initial voltage command: %.3f V\n', ...
         Vm_initial);
 
 fprintf('Linear LQR stability check: PASSED\n');
-fprintf('Nonlinear Simscape response: NOT YET VERIFIED\n');
+fprintf('Run verify_bigben for the nonlinear tests\n');

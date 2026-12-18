@@ -1,8 +1,12 @@
 # BigBen — Furuta pendulum
 
-This branch uses the **18 Dec direct-drive** URDF, meshes and matching Simscape plant. Open [the direct-drive assembly](CAD/Direct_Drive/Assem2.SLDASM) in SolidWorks 2026 with all three parts in the same folder. The other CAD assemblies are earlier designs. The rebuilt assembly has four mates. The joint frames are defined in the URDF. Recreate the exporter setup before exporting again from SolidWorks. Use MATLAB R2026a for the tested setup. R2025b compatibility is unverified.
+Run `start_bigben` from the repository root, then `open_system('BigBen_Hybrid')`. The default release is 175° with Stateflow swing-up and LQR stabilization. The Simulink files target **R2025b**. The exported models were exercised in R2026a. Native R2025b execution remains unverified.
 
-The three CAD masses are estimates. The fixed base is 0.955 kg, the arm is 307.1 g and the pendulum is 28.18 g. Printed parts assume solid PLA. The motor constants and zero joint damping remain provisional. Both simulated joints rotate freely. The model has no hardware travel limits.
+The default dynamics use the team's **17 identified parameters** in [furuta_parameters.m](Modeling/Analytical%20%28lagrangian%29/furuta_parameters.m). This supplies Simscape, the analytical equations, the motor, friction and swing-up energy. Re-run startup in a fresh session after updating. The saved linearization and gains depend on this fit.
+
+Open [the direct-drive assembly](CAD/Direct_Drive/Assem2.SLDASM) in SolidWorks 2026 with all three parts in the same folder. The other CAD assemblies are earlier designs. The rebuilt assembly has four mates. The joint frames are defined in the URDF. Recreate the exporter setup before exporting again from SolidWorks.
+
+The CAD and URDF describe the physical appearance, joint frames and original estimated inertias. Importing the URDF alone gives different dynamics. The simulation uses an effective arm inertia about the motor axis and a pendulum COM placed along the encoder axis to give the fitted lever. The joint frames and meshes stay in their measured positions.
 
 ## Run the actual model
 
@@ -31,14 +35,14 @@ Set `bigBenReleaseDeg` after startup. The saved joint target uses degrees, with 
 
 Use the same release angle, rates, solver, duration, and actuator limits for every controller. Try +5° and −5° first. Log the arm and pendulum angles, both rates, and commanded voltage. The current controllers stabilize around upright. 
 
-Use mode 4 for open-loop checks. Zero voltage still permits back-EMF braking as the arm moves. The saved plant uses zero explicit joint damping. Record any test-only damping and motor assumptions when reporting these results.
+Use mode 4 for open-loop checks. Zero voltage still permits back-EMF braking as the arm moves. Mode 4 bypasses arm friction compensation. The identification script treats zero as coast, whereas the simulation keeps the motor electrically connected at zero volts.
 
 ## What the current model uses
 
 | Source | Purpose |
 | --- | --- |
 | `Modeling/BigBen_Controller_Test.slx` | Original stabilization model with four selector modes |
-| `Modeling/Subsystems/BigBen_Plant.slx` | CAD-derived mechanics with torque input and position, velocity and acceleration outputs |
+| `Modeling/Subsystems/BigBen_Plant.slx` | Identified mechanics with torque input and position, velocity and acceleration outputs |
 | `Modeling/Subsystems/Electromechanical.slx` | Converts commanded voltage to torque and uses arm velocity for back-EMF |
 | `Modeling/Subsystems/Pid_Controller.slx` | Angle and rate feedback with arm-error integration |
 | `Modeling/Subsystems/Lqr.slx`, `Pole_Placement.slx` | Team controller references |
@@ -76,7 +80,7 @@ start_bigben
 open_system('BigBen_Hybrid')
 ```
 
-The hybrid model additionally requires Stateflow. To check the installed meshes, equilibrium, linearization and 12 controller cases, run `verify_bigben` from the repository root in a fresh MATLAB session with Robotics System Toolbox.
+The hybrid model additionally requires Stateflow. To check the installed meshes, equilibrium, linearization and 12 controller cases, run `verify_bigben` from the repository root in a fresh MATLAB session.
 
 The main controller selector supports:
 
@@ -180,9 +184,13 @@ The motor shaft turns a 12 mm wheel hex directly. There is no intermediate shaft
 
 The MDF underside is at Z = 0. The bracket top is 175 mm above it. The 4 mm shaft enters a 4 mm bore by 6.5 mm with a nominal 0.5 mm bracket gap. Overall coupler length is confirmed. Its 6 mm hex depth, aluminium material and radial screw hole are modeling assumptions. The pivot frame is 24.753 mm outboard and 69 mm above the arm origin. The original pendulum mesh, mass properties and angle conventions are unchanged.
 
-The energy target is 0.02243 J. The controller uses energy gain −120, arm centering 0.5 and damping 0.1. In R2026a, PID, pole placement and LQR each stabilized ±5° releases over 10 s and captured ±175° at 0.449 s over 20 s. Each held the last two seconds within 5° and 1 rad/s. Exactly 180° at rest supplies no starting motion to this energy law. Peak absolute arm excursions in the hybrid tests were 177.9°, 170.4° and 169.4° respectively, rounded up. Each reached the 12 V limit. Cable travel and mechanical constraints are absent from these simulations.
+### Identified dynamics and control
 
-At the upright operating point, independent URDF and Simscape A and B matrices agreed within 2e-13 at numerical step 0.001. These simulations use the existing nominal motor (8 ohms, Kt and Ke both 0.05 in SI) with zero joint friction. The team's separate fitted parameters have not been validated on this plant. In particular the CAD arm inertia about its shaft is 0.00014013 kg m² excluding reflected rotor and gearbox inertia. Do not add the fitted effective arm inertia on top of the CAD inertia.
+The identified arm inertia is 0.0048619 kg m² excluding the pendulum. The effective lever is 76.8 mm. The pendulum mass is 24.8 g, the COM distance is 31 mm and the pivot inertia is 6.4395e-5 kg m². The energy target is 0.015083856 J. The model uses 3.711 Ω, Kt = 0.45837 N m/A and Ke = 0.45482 V s/rad.
+
+Each joint opposes motion with `b*w + Fc*clip(w/eps,-1,1)`. Both transition widths are 0.05 rad/s. The controller adds arm Coulomb friction compensation before limiting applied voltage to ±12 V. The saved A and B describe the physical voltage-input plant. Controller design includes the local slope of compensation through Acomp. Pendulum friction remains passive.
+
+Stateflow uses an energy gain of −200, arm centering of 2 and arm damping gain of 0. An exactly stationary 180° release does not start this swing-up law. The tests use ±175° and ±5°. There are no simulated mechanical stops or cable travel limits. Validate the motor, friction and available travel independently before hardware use.
 
 ### Historical optimization on the earlier plant
 
@@ -276,9 +284,7 @@ workspace for further analysis.
 
 ### Current Limitations
 
-The separate analytical models still use literature values in test mode. Yousef’s identification branch uses the earlier CAD. Update its nominal geometry and compare it with this plant before fitting any data.
-
-Start with measured print masses and motor calibration. Use a locked-arm pendulum decay for passive friction, then arm voltage and encoder data for drive response. Reserve separate coupled trials for validation. After fitting, regenerate the upright linearization and retest balance and swing-up.
+The team fit takes precedence over CAD estimates. Check predictions against separate measured trials on the new mechanism. After any refit, regenerate the voltage-input upright linearization and repeat the balance and swing-up tests.
 
 Further work includes:
 
@@ -291,6 +297,6 @@ Further work includes:
 
 ## Reference work and Git
 
-The analytical derivation, former LQR demo and reference URDF remain in Git history at 56f398d. This checkout runs the actual CAD export.
+The analytical derivation, former LQR demo and reference URDF remain in Git history at 56f398d. This checkout uses the direct-drive meshes with the team fit.
 
-Version the executable models and scripts, required meshes and links, and the verified linearization together. Keep caches, autosaves, SolidWorks lock files, and local run evidence outside the tracked source. Use a complete and tested R2025b export for that release, with a consistent set of referenced subsystems.
+Version the executable models and scripts, required meshes and links, and the verified linearization together. Keep caches, autosaves, SolidWorks lock files, and local run evidence outside the tracked source.
