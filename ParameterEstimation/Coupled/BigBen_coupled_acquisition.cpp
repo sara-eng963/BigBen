@@ -10,8 +10,8 @@ const int PEND_A = 34, PEND_B = 35;
 const int MOTOR_ENA = 23, MOTOR_IN1 = 33, MOTOR_IN2 = 25;
 
 const int ARM_CPR = 1480;
-const int PEND_CPR = 580 * 4;  // From PendulumAngle.ino
-const int ARM_SIGN = 1, PEND_SIGN = -1; // Verify against the model axes.
+const int PEND_CPR = 600 * 4;  // Working pendulum encoder: 2400 x4 counts/rev
+const int ARM_SIGN = 1, PEND_SIGN = 1; // Working encoder direction; verify model axes.
 const float SUPPLY_V = 12.0f;  // Nominal; update to actual supply setting.
 const float MAX_V = 5.0f;     // Initial coupled-test voltage limit.
 const int TRAVEL_COUNTS = ARM_CPR * 200 / 360;
