@@ -2,7 +2,7 @@ function res = bigben_esp32_bridge(opts)
 %BIGBEN_ESP32_BRIDGE Talk to the on-chip controller (BigBen_ESP32): listen, log, or run one trial.
 % The controller (Stateflow + control laws) runs ON the ESP32. This PC script
 %   - decodes the 27-byte telemetry frames (checksum checked) and logs a CSV,
-%   - forwards each sample to bigben_dashboard_viewer over local UDP (digital twin = same data),
+%   - can forward each sample over local UDP (unused: the dashboard reads the port itself),
 %   - with go=true runs ONE trial: waits until the chip has armed itself (encoders zeroed with the
 %     pendulum hanging still), uploads parameter overrides, sends 'G' (start), lets it run for runS
 %     seconds, then sends '!' (stop). '!' is also sent on Ctrl+C, on errors, and if |theta0| passes
@@ -20,7 +20,7 @@ arguments
     opts.port (1,1) string = "COM3"
     opts.baud (1,1) double = 921600
     opts.durationS (1,1) double = 60        % hard cap on the whole call
-    opts.dashPort (1,1) double = 0          % 0 = no dashboard; 25000 = bigben_dashboard_viewer default
+    opts.dashPort (1,1) double = 0          % 0 = off (the dashboard reads the serial port itself)
     opts.logFile (1,1) string = ""          % "" = Hardware/Logs/esp32_<timestamp>.csv
     opts.selftest (1,1) logical = false
     opts.go (1,1) logical = false           % true: run a trial (needs a motion build of BigBen_ESP32)

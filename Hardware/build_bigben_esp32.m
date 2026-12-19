@@ -11,7 +11,7 @@ function build_bigben_esp32(opts)
 %
 % Safe by construction: HW_run = 0 (default) keeps the motor off forever; the chip
 % then only sends telemetry. Set HW_run = 1 only for an approved, supervised test.
-% Does not touch BigBen_HIL.slx or any team file. Refuses to overwrite.
+% Does not touch any team file. Refuses to overwrite.
 %
 % Model:  Encoder x2 -> Sensing -> Stateflow supervisor -> Drive -> PWM + 2 direction pins
 %                                        \-> Pack -> Serial Transmit (telemetry to PC)
@@ -78,7 +78,7 @@ add_block('arduinosensorlib/Encoder', encP, 'Position', [40 150 120 200]);
 set_param(encA, 'InputA', '26', 'InputB', '27', 'Mode', 'No reset', 'SampleTime', num2str(Ts));
 set_param(encP, 'InputA', '34', 'InputB', '35', 'Mode', 'No reset', 'SampleTime', num2str(Ts));
 
-%% Sensing: counts -> [theta0 w0 alpha w1 armed]  (same maths as bigben_hw_angles + low-pass, opts.tau)
+%% Sensing: counts -> [theta0 w0 alpha w1 armed]  (encoder counts to angles, plus a low-pass, opts.tau)
 % Arming = zeroing: after a minimum wait, the encoders are zeroed (and the chip becomes "armed")
 % once BOTH counts have stayed within 2 counts for stableS seconds, i.e. the pendulum hangs still
 % and the arm is not moving. Until then the zero keeps following the counts.
@@ -121,7 +121,7 @@ sens = [mdl '/Sensing'];
 add_block('simulink/User-Defined Functions/MATLAB Function', sens, 'Position', [200 90 330 190]);
 setEMScript(sens, sensCode);
 
-%% Stateflow supervisor (same logic as BigBen_HIL plus a WAIT state and a run-time limit)
+%% Stateflow supervisor (WAIT state, run-time limit, safety transitions)
 sup = [mdl '/Hybrid supervisor'];
 add_block('sflib/Chart', sup, 'Position', [420 80 600 200]);
 rt = sfroot;
