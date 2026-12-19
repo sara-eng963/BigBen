@@ -121,7 +121,7 @@ set(gPF, 'Matrix', makehgtform('translate', [0 -0.024752688 0.069]) * makehgtfor
 set(gPR, 'Matrix', makehgtform('zrotate', 0));                  % pendulum upright, arm centred
 camlight(ax, 'headlight');  camlight(ax, 'left');  lighting(ax, 'gouraud');
 ax.XLim = [-0.14 0.14];  ax.YLim = [-0.14 0.14];  ax.ZLim = [0 0.33];
-title(ax, 'BigBen CAD assembly (URDF meshes: base, arm, pendulum link), pendulum upright, arm centred');
+% (no in-figure title: the report caption describes the view)
 exportgraphics(f, fullfile(outDir, 'fig2_1_cad_render.png'), 'Resolution', 150);  close(f);
 fprintf('Report figures written to %s\n', outDir);
 end
