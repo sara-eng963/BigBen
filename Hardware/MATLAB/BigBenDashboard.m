@@ -54,7 +54,7 @@ S.btnStop = uibutton(cp, 'Text', 'STOP', 'BackgroundColor', [0.85 0.15 0.15], 'F
     'FontSize', 18, 'ButtonPushedFcn', @(~, ~) onStop());
 S.btnReplay = uibutton(cp, 'Text', 'Replay a logged run...', 'ButtonPushedFcn', @(~, ~) onReplay());
 S.logLabel = uilabel(cp, 'Text', 'log: -', 'FontColor', [0.8 0.8 0.8], 'WordWrap', 'on');
-S.hint = uilabel(cp, 'Text', 'Keep a hand on the 12 V switch.', 'FontColor', [1 0.6 0.4], 'WordWrap', 'on');
+S.hint = uilabel(cp, 'Text', 'Keep a hand on the 12 V switch. Esc also stops.', 'FontColor', [1 0.6 0.4], 'WordWrap', 'on');
 
 %% Centre: 3-D digital twin
 S.ax3 = uiaxes(g);  S.ax3.Layout.Row = 2;  S.ax3.Layout.Column = 2;
@@ -78,6 +78,8 @@ S.metrics.Layout.Row = 3;  S.metrics.Layout.Column = [1 3];
 showGains();
 S.timer = timer('ExecutionMode', 'fixedSpacing', 'Period', 0.04, 'BusyMode', 'drop', 'TimerFcn', @(~, ~) tick());
 fig.CloseRequestFcn = @(~, ~) onClose();
+fig.WindowKeyPressFcn = @onKey;
+S.lastDraw = tic;  S.lastRow = zeros(1, 9);  S.busy = false;
 start(S.timer);
 
 %% ---- callbacks ----
@@ -98,18 +100,36 @@ start(S.timer);
     end
 
     function onStart()
-        if isempty(S.link), return, end
+        if isempty(S.link) || S.busy, return, end
+        S.busy = true;  cleanup = onCleanup(@() setBusy(false));
         S.btnStart.Enable = 'off';
-        if S.link.started                                   % the chip is latched after a run: reset it first
-            S.link.reset();  S.status.Text = 'resetting the chip; wait until the pendulum hangs still';
+        try
+            if S.link.started || isempty(S.link.sp)             % the chip is latched after a run: reset it first
+                S.status.Text = 'resetting the chip (a few seconds)...';  S.btnConnect.Enable = 'off';  drawnow;
+                S.link.reset();
+            end
+        catch ME
+            S.status.Text = ['could not reset the chip: ' ME.message ' (press Connect)'];  S.state = "listening";
+            S.btnConnect.Enable = 'on';  return
         end
-        S.state = "waitArm";  S.buf = zeros(0, 4);  S.run = struct('rows', zeros(0, 9));
+        S.btnConnect.Enable = 'on';
+        S.state = "waitArm";  S.buf = zeros(0, 4);  S.run = struct('rows', zeros(0, 9), 'tWait', tic);
+        S.status.Text = 'chip reset; waiting for it to arm (arm centred, pendulum hanging STILL)';
+    end
+
+    function setBusy(v)
+        S.busy = v;
     end
 
     function onStop()
-        if ~isempty(S.link), S.link.stop(); end
+        % The very first thing: tell the chip to stop (latching: motor off, arm braked). Sent twice in case a byte is lost.
+        if ~isempty(S.link), S.link.stop(); S.link.stop(); end
         S.replay = [];
-        if S.state == "running", finishRun('stopped by user'); else, S.state = "listening"; end
+        if S.state == "running", finishRun('stopped by user'); else, S.state = "listening"; S.status.Text = 'stopped'; end
+    end
+
+    function onKey(~, ev)
+        if strcmp(ev.Key, 'escape'), onStop(); end         % Esc = STOP, also while the mouse is elsewhere
     end
 
     function onReplay()
@@ -128,36 +148,48 @@ start(S.timer);
 
 %% ---- main loop (25 Hz) ----
     function tick()
-        if ~isvalid(fig), return, end
-        rows = zeros(0, 9);
-        if S.state == "replay" && ~isempty(S.replay)
-            n = min(size(S.replay.M, 1), S.replay.i + max(1, round(toc(S.replay.t0)*1000)) - 1);
-            rows = S.replay.M(S.replay.i:n, :);  S.replay.i = n + 1;  S.replay.t0 = tic;
-            if n >= size(S.replay.M, 1), S.state = "listening"; S.status.Text = 'replay finished'; end
-        elseif ~isempty(S.link)
-            rows = S.link.poll();
+        if ~isvalid(fig) || S.busy, return, end
+        try
+            rows = zeros(0, 9);
+            if S.state == "replay" && ~isempty(S.replay)
+                n = min(size(S.replay.M, 1), S.replay.i + max(1, round(toc(S.replay.t0)*1000)) - 1);
+                rows = S.replay.M(S.replay.i:n, :);  S.replay.i = n + 1;  S.replay.t0 = tic;
+                if n >= size(S.replay.M, 1), S.state = "listening"; S.status.Text = 'replay finished'; end
+            elseif ~isempty(S.link) && ~isempty(S.link.sp)
+                rows = S.link.poll();
+            end
+            if ~isempty(rows), consume(rows); end
+            if ~isempty(S.link) && ~isempty(S.link.sp), runMachine(); end
+        catch ME
+            % Never let the display loop die, and never leave a motor running after an error.
+            if S.state == "running" && ~isempty(S.link), S.link.stop(); S.link.stop(); S.state = "listening"; end
+            S.status.Text = ['internal error, run stopped: ' ME.message];
+            S.btnStart.Enable = 'on';
         end
-        if ~isempty(rows), consume(rows); end
-        if ~isempty(S.link), runMachine(); end
     end
 
     function runMachine()
         L = S.link;
         switch S.state
             case "listening"
-                S.btnStart.Enable = onoff(L.last.armed == 1 && ~L.started);
-                if L.started || L.last.armed == 1, S.status.Text = sprintf('connected, armed = %d', L.last.armed); end
+                % START is available whenever the chip is armed, and also after a run (onStart then resets the chip first)
+                S.btnStart.Enable = onoff(L.last.armed == 1 || L.started);
+                if startsWith(S.status.Text, 'connected'), S.status.Text = sprintf('connected, armed = %d', L.last.armed); end
             case "waitArm"
                 if L.last.armed == 1
                     if ~isfield(S.run, 'tArm'), S.run.tArm = tic; end
                     if toc(S.run.tArm) > 0.4
-                        L.startLog();  S.logLabel.Text = ['log: ' char(extractAfter(L.logFile, filesep + "Logs" + filesep))];
+                        L.startLog(fullfile(root, 'Hardware', 'Logs', ['esp32_' char(datetime('now', 'Format', 'yyyyMMdd_HHmmss_SSS')) '_' S.ctrl.Value '.csv']));  S.logLabel.Text = ['log: ' char(extractAfter(L.logFile, filesep + "Logs" + filesep))];
                         L.setParams(chip.(S.ctrl.Value));  pause(0.1);
+                        if S.state ~= "waitArm", return, end          % STOP was pressed while the parameters were being sent: do not start
                         L.go();  S.run.tGo = tic;  S.run.rows = zeros(0, 9);  S.state = "running";
                         S.status.Text = sprintf('RUNNING %s', upper(S.ctrl.Value));
                     end
                 else
-                    S.status.Text = 'waiting for the chip to arm (pendulum hanging still)';
+                    if ~isfield(S.run, 'tWait'), S.run.tWait = tic; end
+                    el = toc(S.run.tWait);
+                    S.status.Text = sprintf('waiting for the chip to arm (%.0f s): hold the arm centred, let the pendulum hang STILL', el);
+                    if el > 60, S.state = "listening"; S.status.Text = 'the chip did not arm within 60 s: let the pendulum hang still, then press START again'; end
                 end
             case "running"
                 el = toc(S.run.tGo);
@@ -179,12 +211,21 @@ start(S.timer);
     end
 
     function consume(rows)
-        S.run.rows = [S.run.rows; rows];
-        th0 = rows(:, 2);  al = rows(:, 4);  u = rows(:, 6);  md = rows(end, 7);  t = rows(:, 1);
-        S.buf = [S.buf; t, rad2deg(wrapToPi_(al)), rad2deg(th0), u];
+        % Cheap part, every tick: keep the data. Only a run (or replay) is recorded for the metrics.
+        if S.state == "running" || S.state == "replay", S.run.rows = [S.run.rows; rows]; end
+        S.buf = [S.buf; rows(:, 1), rad2deg(wrapToPi_(rows(:, 4))), rad2deg(rows(:, 2)), rows(:, 6)];
         tEnd = S.buf(end, 1);
         S.buf = S.buf(S.buf(:,1) >= tEnd - 10, :);
-        d = max(1, floor(size(S.buf, 1) / 1200));  b = S.buf(1:d:end, :);
+        S.lastRow = rows(end, :);
+        % Expensive part (graphics): at most about 12 times a second, so the buttons always stay responsive.
+        if toc(S.lastDraw) < 0.08, return, end
+        S.lastDraw = tic;
+        draw();
+    end
+
+    function draw()
+        rows = S.lastRow;  md = rows(end, 7);  tEnd = S.buf(end, 1);
+        d = max(1, floor(size(S.buf, 1) / 600));  b = S.buf(1:d:end, :);
         set(S.lnA, 'XData', b(:,1), 'YData', b(:,2));  set(S.lnT, 'XData', b(:,1), 'YData', b(:,3));  set(S.lnU, 'XData', b(:,1), 'YData', b(:,4));
         for ax = [S.axA S.axT S.axU], xlim(ax, [tEnd - 10, tEnd + 0.2]); end
         setPose(S.ax3, rows(end, 2), rows(end, 4));
@@ -199,7 +240,7 @@ start(S.timer);
             S.metrics.Text = sprintf('%s | state %s | hold %.1f s | theta1 rms (2 s) %.2f deg | arm %.0f deg | u %.1f V (peak %.1f)', ...
                 ifelse(S.state == "replay", 'REPLAY', upper(S.ctrl.Value)), S.modeNames(md + 1), hold, rad2deg(rms(wrapToPi_(r(w,4)))), rad2deg(r(end,2)), r(end,6), max(abs(r(:,6))));
         end
-        drawnow limitrate nocallbacks
+
     end
 end
 
@@ -209,31 +250,43 @@ ax = uiaxes(parent);  ax.Color = [0.07 0.08 0.10];  ax.XColor = [0.8 0.8 0.8];  
 ax.GridColor = [0.5 0.5 0.5];  ax.YLim = yl;  grid(ax, 'on');  ylabel(ax, ylab, 'Color', [0.9 0.9 0.9]);  ax.Toolbar.Visible = 'off';
 end
 
-function buildTwin(ax, root)
+function buildTwin(ax, root)   % colours are those of the Simscape model's visual properties
 %BUILDTWIN 3-D twin from the URDF meshes (Direct_Base / Direct_Arm / Pendulum_Link) and its joint frames.
 ax.Color = [0.07 0.08 0.10];  ax.XColor = 'none';  ax.YColor = 'none';  ax.ZColor = 'none';  ax.Toolbar.Visible = 'off';
 hold(ax, 'on');  axis(ax, 'equal');  view(ax, [-38 18]);
-ax.XLim = [-0.2 0.2];  ax.YLim = [-0.2 0.2];  ax.ZLim = [0 0.34];
+ax.XLim = [-0.14 0.14];  ax.YLim = [-0.14 0.14];  ax.ZLim = [0 0.33];
 mesh = fullfile(root, 'URDF', 'BigBen', 'meshes');
 gArm = hgtransform(ax);  gPF = hgtransform('Parent', gArm);  gPR = hgtransform('Parent', gPF);
-addMesh(ax, fullfile(mesh, 'Direct_Base.STL'), [], [0.55 0.58 0.62], 5000);
-addMesh(ax, fullfile(mesh, 'Direct_Arm.STL'), gArm, [0.25 0.55 0.85], 5000);
-addMesh(ax, fullfile(mesh, 'Pendulum_Link.STL'), gPR, [0.95 0.45 0.20], 1100);
+addMesh(ax, fullfile(mesh, 'Direct_Base.STL'), [], [0.8824 0.8157 0.4784], 40000);
+addMesh(ax, fullfile(mesh, 'Direct_Arm.STL'), gArm, [0.2510 0.4235 0.7490], 60000);
+addMesh(ax, fullfile(mesh, 'Pendulum_Link.STL'), gPR, [0.8196 0.8392 0.8392], 2000);
 armJoint = makehgtform('translate', [0 0.037 0.1815]);                       % URDF Joint_Arm origin, axis -Z
 pendFrame = makehgtform('translate', [0 -0.024752688 0.069]) * makehgtform('zrotate', pi) * makehgtform('xrotate', -pi/2);   % Joint_Pendulum, axis +Z
 set(gPF, 'Matrix', pendFrame);
 set(gArm, 'Matrix', armJoint);
-camlight(ax, 'headlight');  lighting(ax, 'gouraud');  material(ax, 'dull');
+camlight(ax, 'headlight');  fill = camlight(ax, 'left');  fill.Color = [0.35 0.38 0.45];  lighting(ax, 'gouraud');
+% floor with a grid, so the model does not float
+[gx, gy] = meshgrid(-0.14:0.02:0.14);  surface(ax, gx, gy, -0.002*ones(size(gx)), 'FaceColor', [0.10 0.11 0.13], 'EdgeColor', [0.22 0.24 0.28], 'FaceLighting', 'none');
+camzoom(ax, 1.25);
 ax.UserData = struct('gArm', gArm, 'gPR', gPR, 'armJoint', armJoint);
 title(ax, 'Digital twin (driven by the measured theta0 and theta1)', 'Color', [0.9 0.9 0.9]);
 end
 
 function addMesh(ax, file, parent, color, nFaces)
-tr = stlread(file);
-fv = struct('faces', tr.ConnectivityList, 'vertices', tr.Points);
-if size(fv.faces, 1) > nFaces, fv = reducepatch(fv, nFaces / size(fv.faces, 1)); end
+% The reduced mesh is cached in the temp folder (reducing the 143 000-face arm takes several seconds).
+[~, nm] = fileparts(file);
+cache = fullfile(tempdir, sprintf('bigben_twin_%s_%d.mat', nm, nFaces));
+if isfile(cache)
+    fv = load(cache).fv;
+else
+    tr = stlread(file);
+    fv = struct('faces', tr.ConnectivityList, 'vertices', tr.Points);
+    if size(fv.faces, 1) > nFaces, fv = reducepatch(fv, nFaces / size(fv.faces, 1)); end
+    save(cache, 'fv');
+end
 if isempty(parent), parent = ax; end
-patch('Parent', parent, 'Faces', fv.faces, 'Vertices', fv.vertices, 'FaceColor', color, 'EdgeColor', 'none');
+patch('Parent', parent, 'Faces', fv.faces, 'Vertices', fv.vertices, 'FaceColor', color, 'EdgeColor', 'none', ...
+    'FaceLighting', 'gouraud', 'AmbientStrength', 0.25, 'DiffuseStrength', 0.75, 'SpecularStrength', 0.35, 'SpecularExponent', 12);
 end
 
 function setPose(ax, theta0, alpha)

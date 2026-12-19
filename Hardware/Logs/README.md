@@ -33,3 +33,8 @@ A first pole-placement batch with more aggressive poles (Ts 3 s, -15 / -60) satu
 that is why the final pole placement uses Ts 2 s and poles -12 / -20. About 140 other trial logs were archived outside the repository.
 
 Repeat the batches with `bigben_run_test("LQR", 6)` (hand on the 12 V switch), or run a single controller from the dashboard.
+
+## Dashboard runs (started from `BigBenDashboard`, 19 December 2026, 08:02 to 08:23)
+`080255_216`, `081717_396`, `082136_578`, `082152_058`, `082216_316`, `082252_938`: runs started with START in the dashboard, switching between
+controllers and starting again. Longest holds 14.2, 10.8, 6.1, 8.0, 8.4 and 1.9 s. These files were written before the dashboard put the controller name
+in the file name, so the controller of each is not recorded; logs from now on end in `_lqr`, `_pp` or `_pid`.

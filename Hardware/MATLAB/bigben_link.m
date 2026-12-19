@@ -51,7 +51,18 @@ classdef bigben_link < handle
         function open(obj)
             %OPEN Open the port (this resets the ESP32) and clear the decoder state.
             obj.closePort();
-            obj.sp = serialport(obj.port, obj.baud);
+            % Windows can need a moment before a just-closed COM port can be opened again: retry for about 3 s.
+            lastErr = [];
+            for attempt = 1:6
+                try
+                    obj.sp = serialport(obj.port, obj.baud);
+                    lastErr = [];
+                    break
+                catch lastErr
+                    pause(0.5);
+                end
+            end
+            if ~isempty(lastErr), obj.sp = []; rethrow(lastErr); end
             obj.sp.Timeout = 0.2;
             flush(obj.sp);
             obj.buf = zeros(0, 1, 'uint8');
