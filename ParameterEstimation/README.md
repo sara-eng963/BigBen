@@ -1,4 +1,10 @@
 # BigBen parameter identification — Yousef
+
+> **Which data is current (2026-12-19).** The motor was replaced. `NewMotor/` holds the experiments of the NEW motor
+> (six estimation runs at +-3, +-5, +-10 V and two validation runs at +-7 V, 200 Hz, see `NewMotor/README.txt`); the parameters
+> estimated from them are the ones in `Modeling/Analytical (lagrangian)/furuta_parameters.m`. Everything under `Coupled/data/`
+> and `bigben_coupled_accepted_parameters.m` belongs to the OLD motor and is kept only as the record of the method.
+
 Based on main commit 90c2b6f17ec475380a31f5188f6158ff2317ddfa. Original controllers and models are preserved.
 
 ## First stage

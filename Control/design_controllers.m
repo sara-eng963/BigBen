@@ -20,8 +20,11 @@ function D = design_controllers(opts)
 %         [K1..K5] for lqr/pp/pid), chip.(lqr|pp|pid) (parameter structs for the ESP32), metrics.
 arguments
     opts.print (1,1) logical = true
-    opts.ppTs (1,1) double = 3          % pole placement / PID: dominant pair settling time, s (4 s let the arm reach its limit after capture in simulation; 3 s holds)
+    opts.ppTs (1,1) double = 2          % pole placement / PID: dominant pair settling time, s (4 s let the arm reach its limit after capture in simulation; 2 s holds)
     opts.ppZeta (1,1) double = 0.5      % pole placement / PID: dominant pair damping ratio
+    opts.ppFast (1,2) double = [-12 -20]   % pole placement / PID: the two fast poles. Near the plant's own stable poles
+                                           % (-11.4, -9.1): moving them to -60 needed K3 = -66 V/rad, which saturated the
+                                           % 10 V supply (47-73 % of the time) and lost the pendulum on the real rig
 end
 
 here = fileparts(mfilename('fullpath'));
@@ -49,14 +52,14 @@ assert(rankCo == 4 && rankOb == 4, 'Plant must be controllable and observable fr
 Q = diag([1 0.04 10 0.1]);  R = 1;
 K_lqr = lqr(A, B, Q, R);
 
-%% 4. Pole placement: Ts = 3 s, zeta = 0.5 dominant pair (s = -zeta*wn +- j*wd, wn = 4/(zeta*Ts)), fast poles -15, -60
+%% 4. Pole placement: Ts = 2 s, zeta = 0.5 dominant pair (s = -zeta*wn +- j*wd, wn = 4/(zeta*Ts)), fast poles -12, -20
 Ts = opts.ppTs;  zeta = opts.ppZeta;  wn = 4/(zeta*Ts);  wd = wn*sqrt(1 - zeta^2);
-polesPP = [-zeta*wn + 1i*wd, -zeta*wn - 1i*wd, -15, -60];
+polesPP = [-zeta*wn + 1i*wd, -zeta*wn - 1i*wd, opts.ppFast];
 K_pp = place(A, B, polesPP);
 
 %% 5. PID: P and D on both angles, integral on the arm angle (the pendulum integral leaves a neutral arm mode)
 At = [A, zeros(4,1); -1 0 0 0 0];  Bt = [B; 0];
-polesPID = [polesPP(1:2), -15, -60, -zeta*wn];           % same dominant pair as PP, integral pole at -zeta*wn
+polesPID = [polesPP(1:2), opts.ppFast, -zeta*wn];           % same dominant pair as PP, integral pole at -zeta*wn
 K_pid = place(At, Bt, polesPID);                 % [KpArm KdArm KpPend KdPend K5]
 
 %% 6. Closed-loop checks and 5-degree release (linear model)
@@ -90,7 +93,7 @@ if opts.print
         k = D.K.(nm);  r = m.(nm);
         fprintf('%-4s %9.3f %9.3f %9.3f %9.3f %9.3f | %7.2f %10.1f %9.2f\n', upper(nm), k, r.peakV, r.peakArmDeg, r.settleS);
     end
-    fprintf('\nLQR: Q = diag([1 0.04 10 0.1]), R = 1.  PP: Ts = %g s, zeta = %g, extra poles -15, -60.\n', Ts, zeta);
+    fprintf('\nLQR: Q = diag([1 0.04 10 0.1]), R = 1.  PP: Ts = %g s, zeta = %g, extra poles %g, %g.\n', Ts, zeta, opts.ppFast);
     fprintf('PID: arm-integral form, closed-loop targets %s\n', mat2str(polesPID, 3));
     fprintf('Closed-loop poles  LQR: %s\n                   PP : %s\n                   PID: %s\n\n', ...
         mat2str(cl.lqr.', 3), mat2str(cl.pp.', 3), mat2str(cl.pid.', 3));
