@@ -35,7 +35,7 @@ Set `bigBenReleaseDeg` after startup. The saved joint target uses degrees, with 
 
 Use the same release angle, rates, solver, duration, and actuator limits for every controller. Try +5° and −5° first. Log the arm and pendulum angles, both rates, and commanded voltage. The current controllers stabilize around upright. 
 
-Use mode 4 for open-loop checks. Zero voltage still permits back-EMF braking as the arm moves. Mode 4 bypasses arm friction compensation. The identification script treats zero as coast, whereas the simulation keeps the motor electrically connected at zero volts.
+Use mode 4 for open-loop checks. In this R2025a copy, zero commanded voltage makes motor torque zero, matching the coupled identification model's coast assumption. Mode 4 bypasses arm friction compensation. The saved linearization and controller gains predate this motor change and must be regenerated before controller tuning.
 
 ## What the current model uses
 

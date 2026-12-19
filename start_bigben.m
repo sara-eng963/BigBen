@@ -13,6 +13,9 @@ bigBenData = load(fullfile(bigBenRoot,'Modeling','Linearization','linsys2.mat'),
 bigBenUpright = bigBenData.plantEvidence.operatingOutputs(3);
 [A,B,motor,K_pp_sim,K_lqr_sim,pidGains] = prepareBigBen(bigBenData.linsys2);
 design_simscape_swingup
+warning(['This R2025a copy uses zero-voltage motor coast. The saved ' ...
+    'linearization and controller gains predate that motor change; ' ...
+    're-linearize and retune before using LQR, PID, or pole placement.']);
 fprintf('\nBigBen gains loaded. Selector: 1 PID, 2 pole placement, 3 LQR, 4 zero volts. Hybrid also has 5 swing-up and 6 Stateflow.\n');
 fprintf('Raw pendulum upright: %.9g rad. Set a release angle relative to this value.\n', bigBenUpright);
 
