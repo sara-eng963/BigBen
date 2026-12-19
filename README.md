@@ -40,7 +40,7 @@ driven by the same measurements. *STOP* latches the chip off; a run also ends at
 | `ParameterEstimation/` | identification method scripts; `NewMotor/` = the new-motor experiments |
 | `CAD/Direct_Drive`, `CAD/Electrical`, `CAD/Mechanical`, `URDF/BigBen/` | the built rig (direct-drive assembly), its parts, and the URDF + meshes used by the simulation and the 3-D twin |
 | `Results/` | generated figures and metrics tables for the report |
-| `Resources/References.md` | sources, including the senior project this work follows |
+| `Resources/References.md` | sources |
 
 ## Conventions
 SI units. State `x = [theta0; dtheta0; theta1; dtheta1]` (rad, rad/s): arm angle (0 centred), pendulum angle (0 upright,
@@ -64,7 +64,6 @@ parameter it receives, run limit 30 s. Never run without a hand on the switch.
   hides the +10.9 rad/s unstable pole and gives unusable gains). Friction and the driver dead zone are disturbances.
 - Simulation includes the Coulomb friction, so the arm drifts and the pendulum keeps a small limit cycle; hardware
   behaves similarly. Simulation and hardware are compared with the same `bigben_metrics.m`.
-- The swing-up law and the supervisor structure follow the senior project (see `Resources/References.md`).
 
 ## Rubric map (Grading Rubrick.pdf) and honest status
 | Rubric item | Where it is | Status |
@@ -79,7 +78,7 @@ parameter it receives, run limit 30 s. Never run without a hand on the switch.
 | Dashboard (theta1, theta0, u, hybrid state) | `Hardware/MATLAB/BigBenDashboard.m` (`start_bigben dashboard`) | done; live-tested with the hardware by the team in connect/hand-move mode, full START from the dashboard not yet recorded |
 | Robustness to a manual push | pushes during the final batches, re-captured in the logs | done: pushed by hand during the PP, PID batches |
 | Digital twin: animated, synchronised, embedded | 3-D twin in the same window (URDF meshes), driven by the same telemetry; *Replay* for the video | done; the team confirmed it follows the pendulum by hand |
-| Report: notation, references, contribution log | `Resources/References.md` | **report text and contribution log are not in this repo**; the senior repo URL in `References.md` is still a placeholder |
+| Report: notation, references, contribution log | `Resources/References.md` | **report text and contribution log are not in this repo** |
 | Report: modelling, design, hybrid, metrics, sim vs experiment | `Results/simulation/metrics.csv`, `Results/sim_vs_hw/`, `Modeling/build_supervisor.m` | tables and figures are generated; the text is to be written |
 | Video, oral discussion | n/a | outside the repo |
 

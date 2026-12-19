@@ -17,7 +17,7 @@ end
 D1 = [-3.2962 -2.3628 -49.1139 -4.4772 1.3274];
 if opts.guards == "band"       % our extra hardware-tuned hand-off rule
     capBand = 4; capW0 = 1; capArm = deg2rad(60);
-else                           % the senior project's plain rule: |alpha|<=15 deg, |w1|<=7 rad/s
+else                           % the plain rule: |alpha|<=15 deg, |w1|<=7 rad/s
     capBand = 0; capW0 = 1000; capArm = pi;
 end
 C = {
@@ -27,7 +27,7 @@ C = {
  'SU_K',            -100,                 -400,   400       % energy-pump gain (V per J*rad/s)
  'SU_Kp_arm',       0,                    -10,    10
  'SU_Kd_arm',       0,                    -5,     5
- 'SU_captureAngle', deg2rad(15),          0.05,   0.7       % hand-off window (team = senior value)
+ 'SU_captureAngle', deg2rad(15),          0.05,   0.7       % hand-off window
  'SU_captureSpeed', 7,                    0,      15
  'SU_exitAngle',    0.436332313,          0.1,    1.2
  'HW_Vmax',         10,                   0,      10        % swing-up voltage cap
@@ -43,7 +43,7 @@ C = {
  'HW_capArm',       capArm,               0.1,    pi        % extra hand-off guard: arm angle
  'HW_capBand',      capBand,              0,      10        % extra hand-off guard: |w1+10*alpha| (0 = off)
  'HW_Ke',           0,                    0,      1
- 'HW_recW1',        25,                   5,      60        % RECOVERY entry: pendulum speed (senior-style)
+ 'HW_recW1',        25,                   5,      60        % RECOVERY entry: pendulum speed
  'HW_recExitW1',    6,                    1,      20
  'HW_recAlpha',     deg2rad(110),         0.5,    3.1
  'HW_swingTimeout', 10,                   1,      30

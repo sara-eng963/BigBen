@@ -51,7 +51,7 @@ fprintf('start %d | end %d | net travel %d counts | min %d | max %d | span %d\n'
 if abs(net) > 1500 && abs(net) < 3300
     fprintf('One full circle = %d counts, close to 2400 -> the code value (600 PPR x4) is right.\n', abs(net));
 elseif abs(net) > 600 && abs(net) < 1000
-    fprintf('One full circle = %d counts, close to 800 -> the encoder is 200 PPR x4, NOT 2400. Tell Claude.\n', abs(net));
+    fprintf('One full circle = %d counts, close to 800 -> the encoder is 200 PPR x4, NOT 2400. Tell the team.\n', abs(net));
 else
     fprintf('Net travel %d counts is not close to 800 or 2400: it was probably not one clean circle in one direction. Run it again.\n', abs(net));
 end

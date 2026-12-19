@@ -1,7 +1,7 @@
 function build_bigben_esp32(opts)
 %BUILD_BIGBEN_ESP32 Generate Hardware/BigBen_ESP32.slx (controller runs ON the ESP32).
 %
-% Follows the approach of the senior project (Senior2Projects/Furuta-Pendulum):
+% Approach:
 % Simulink + Stateflow model, Embedded Coder, Simulink Support Package for Arduino
 % Hardware, ESP32-WROOM target. Our own gains, limits and parameters; the swing-up
 % energy law and the chart guards are the team's (SU_* values from start_bigben).
@@ -18,7 +18,7 @@ function build_bigben_esp32(opts)
 arguments
     opts.generate (1,1) logical = false
     opts.compile (1,1) logical = false     % true: generate AND compile (still no upload)
-    % "plain" = the senior project's hand-off rule (|alpha|<=15 deg, |w1|<=7 rad/s) -- try this first.
+    % "plain" = the plain hand-off rule (|alpha|<=15 deg, |w1|<=7 rad/s) -- try this first.
     % "band"  = our extra hardware-tuned rule (|w1+10*alpha|<=4, arm speed <=1, arm angle <=60 deg).
     opts.guards (1,1) string {mustBeMember(opts.guards, ["plain", "band"])} = "plain"
     opts.run (1,1) double = 0          % HW_run: 0 = motor never enabled (telemetry only)
@@ -26,7 +26,7 @@ arguments
     opts.settle (1,1) double = 2       % s minimum after reset before the chip may arm
     opts.stableS (1,1) double = 1      % s the encoders must be still (within 2 counts) before zeroing/arming
     opts.tau (1,1) double = 0.015      % s velocity low-pass time constant (5 ms was tried and made capture worse)
-    opts.Ts (1,1) double = 0.005       % s, fixed step on the chip (senior project used 0.001)
+    opts.Ts (1,1) double = 0.005       % s, fixed step on the chip
     opts.overwrite (1,1) logical = false
 end
 
@@ -49,7 +49,7 @@ set_param(mdl, 'GenCodeOnly', 'on');          % default: generate C code only
 % This model is always saved with "Build" (compile only). Flashing is a separate, approved step.
 codertarget.data.setParameterValue(getActiveConfigSet(mdl), 'Runtime.BuildAction', 'Build');
 % The package default for the serial port used by Serial Transmit is 9600 baud, far too slow
-% for the 200 Hz telemetry (a full TX buffer would block the control loop). Match the senior: 921600.
+% for the 200 Hz telemetry (a full TX buffer would block the control loop). Baud 921600.
 codertarget.data.setParameterValue(getActiveConfigSet(mdl), 'Serial.Serial0_baud_rate', '921600');
 
 %% Constants (model workspace: the generated code keeps them as tunable parameters)
@@ -179,7 +179,7 @@ safe = strjoin({'SAFE_STOP', 'entry,during:', ...
     '    end', ...
     '    mode = 3;'}, nl);
 
-% Recovery (as in the senior project): motor off (arm braked) until the pendulum has calmed
+% Recovery: motor off (arm braked) until the pendulum has calmed
 % down and hangs low, then swing up again.
 recov = strjoin({'RECOVERY', 'entry,during:', ...
     '    tk = tk + 1;', ...

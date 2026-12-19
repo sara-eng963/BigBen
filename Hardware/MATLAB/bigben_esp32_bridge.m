@@ -31,7 +31,7 @@ arguments
     opts.armTimeoutS (1,1) double = 40      % give up if the pendulum never settles
     opts.abortDeg (1,1) double = 170        % PC-side backstop: send '!' if |theta0| exceeds this
     opts.quiet (1,1) logical = false
-    opts.Ts (1,1) double = 0.005            % chip step of the flashed build (0.001 for the senior-style 1 ms build)
+    opts.Ts (1,1) double = 0.005            % chip step of the flashed build (0.001 for the 1 ms build)
 end
 Ts = opts.Ts;                                % chip step (BigBen_ESP32 build script); sets the log time axis
 FRAME = 27;

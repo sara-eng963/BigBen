@@ -6,7 +6,7 @@ function S = design_swingup()
 %
 % Units: SI, angles in rad, volts at the motor. alpha = theta1 - upright: 0 upright, +-pi hanging.
 %
-% Swing-up law (Astrom and Furuta, 2000), the same law as the senior project:
+% Swing-up law (Astrom and Furuta, 2000):
 %   Vm = SU_K*(Etarget - E)*w1*cos(alpha) - SU_Kp_arm*theta0 - SU_Kd_arm*w0,
 %   E  = 0.5*Jp*w1^2 + m*g*l*(1 + cos(alpha)).
 % The hand-over to the balance controller needs |alpha| <= SU_captureAngle and |w1| <= SU_captureSpeed.
@@ -19,7 +19,7 @@ S.SU_mgl       = fit.m1*fit.g*fit.l1;
 S.energyScale  = 1.10;                         % measured upright energy / identified 2*m*g*l
 S.SU_Etarget   = S.energyScale*2*S.SU_mgl;
 S.SU_K         = -150;                         % energy-pump gain, V per (J*rad/s)
-S.SU_Kp_arm    = 0;                            % arm centring during swing-up (off: follows the senior)
+S.SU_Kp_arm    = 0;                            % arm centring during swing-up (off)
 S.SU_Kd_arm    = 0;
 S.SU_captureAngle = deg2rad(15);
 S.SU_captureSpeed = 7;                         % rad/s
