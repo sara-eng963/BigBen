@@ -6,7 +6,7 @@ function T = run_simulations(opts)
 % Same model, solver, stop time and voltage limit (10 V) for all three controllers. Tests per controller:
 %   release +5 deg and -5 deg   balance only (selector 1/2/3), arm 0, rates 0: transient metrics
 %   release 10 deg              the standard disturbance test (a 10 deg push): peak deviation and recovery time
-%   swing-up from 175 deg       selector 6, the Stateflow supervisor swings up, captures and balances (20 s)
+%   swing-up from hanging (180 deg)  selector 6, the Stateflow supervisor swings up, captures and balances (20 s)
 % Metrics come from bigben_metrics.m, the same function that scores the hardware logs.
 % Output: Results/simulation/metrics.csv and figures (PNG). Run start_bigben first (or let this call it).
 arguments
@@ -24,7 +24,7 @@ rows = {};  traces = struct();
 for c = 1:3
     assignin('base', 'SU_stabController', c);
     tests = {sprintf('release +5 deg'), 5, tBal, c; 'release -5 deg', -5, tBal, c; ...
-             'disturbance 10 deg', 10, tBal, c; 'swing-up from 175 deg', 175, tSwing, 6};
+             'disturbance 10 deg', 10, tBal, c; 'swing-up from hanging (180 deg)', 180, tSwing, 6};
     for k = 1:size(tests, 1)
         in = Simulink.SimulationInput(mdl);
         in = in.setVariable('bigBenReleaseDeg', tests{k,2});

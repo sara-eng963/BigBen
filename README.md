@@ -32,7 +32,7 @@ driven by the same measurements. *STOP* latches the chip off; a run also ends at
 | `Modeling/build_supervisor.m`, `organise_model.m`, `validate_plant.m`, `validate_new_motor.m` | rebuild the supervisor chart reproducibly; name and label the model areas; validation: Simscape vs analytical, and the new-motor model vs the held-out experiments |
 | `Control/design_controllers.m` | the ONE design script: stability analysis, LQR, pole placement, PID, closed-loop checks |
 | `Control/design_swingup.m` | the ONE source of the swing-up and supervisor values (simulation and ESP32 both read it) |
-| `Control/swingup_controller.m`, `bigben_metrics.m`, `run_simulations.m`, `check_specs.m`, `analyze_disturbances.m`, `compare_sim_hardware.m` | swing-up law; metrics (settling, rise, overshoot, IAE/ISE/ITAE, effort, disturbance); simulation campaign; simulation vs hardware overlay (`Results/sim_vs_hw/`) |
+| `Control/swingup_controller.m`, `bigben_metrics.m`, `run_simulations.m`, `check_specs.m`, `analyze_disturbances.m`, `compare_sim_hardware.m` | swing-up law; metrics (settling, rise, overshoot, IAE/ISE/ITAE, effort, disturbance); simulation campaign; simulation vs hardware: one clear swing-up + balance figure per controller and hold statistics of all runs (`Results/sim_vs_hw/`) |
 | `Hardware/build_bigben_esp32.m`, `BigBen_ESP32.slx` | builds the on-chip controller (Stateflow + control laws) for the ESP32 |
 | `Hardware/MATLAB/BigBenDashboard.m`, `bigben_link.m` | dashboard + twin; serial link (telemetry, parameters, start/stop) |
 | `Hardware/MATLAB/bigben_esp32_params.m`, `bigben_esp32_bridge.m`, `bigben_run_test.m` | tunable-parameter table of the chip (with its limits); scripted single trial; repeat-run batches per controller |
@@ -40,6 +40,7 @@ driven by the same measurements. *STOP* latches the chip off; a run also ends at
 | `ParameterEstimation/` | identification method scripts; `NewMotor/` = the new-motor experiments |
 | `CAD/Direct_Drive`, `CAD/Electrical`, `CAD/Mechanical`, `URDF/BigBen/` | the built rig (direct-drive assembly), its parts, and the URDF + meshes used by the simulation and the 3-D twin |
 | `Results/` | generated figures and metrics tables for the report |
+| `Report/` | the technical report (Word and PDF) |
 | `Resources/References.md` | sources |
 
 ## Conventions
@@ -101,8 +102,8 @@ Median recovery 1.1 s (LQR, PP) and 6.9 s (PID). This is a strict measure, becau
 | Dashboard (theta1, theta0, u, hybrid state) | `Hardware/MATLAB/BigBenDashboard.m` (`start_bigben dashboard`) | done; live-tested with the hardware by the team in connect/hand-move mode, full START from the dashboard not yet recorded |
 | Robustness to a manual push | `Results/disturbance/` from the pushed batches | pushes were done but not time-stamped; recovery statistics are in the table above; a dedicated repeatable push test is still to be recorded |
 | Digital twin: animated, synchronised, embedded | 3-D twin in the same window (URDF meshes), driven by the same telemetry; *Replay* for the video | done; the team confirmed it follows the pendulum by hand |
-| Report: notation, references, contribution log | `Resources/References.md` | **report text and contribution log are not in this repo** |
-| Report: modelling, design, hybrid, metrics, sim vs experiment | `Results/simulation/metrics.csv`, `Results/sim_vs_hw/`, `Modeling/build_supervisor.m` | tables and figures are generated; the text is to be written |
+| Report: notation, references, contribution log | `Report/BigBen_Final_Technical_Report.docx` / `.pdf` (section 12 references, section 11 contribution log) | done; three photo slots (prototype, schematic, live dashboard beside the rig) are for the team to fill |
+| Report: modelling, design, hybrid, metrics, sim vs experiment | `Report/`, `Results/simulation/metrics.csv`, `Results/sim_vs_hw/` (closest run to the simulation per controller, plus all-run statistics), `Results/report/` (pole plots, loop margins, state diagram, CAD render, Q sensitivity; `Control/report_figures.m`) | done; loop margins (gain, phase, delay) are in `design_controllers.m` and report Table 5.3 |
 | Video, oral discussion | n/a | outside the repo |
 
 **Limitations stated openly (put them in the report):** (1) the arm drifts and can rest off-centre on hardware, because of Coulomb

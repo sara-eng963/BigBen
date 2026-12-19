@@ -35,7 +35,7 @@ put('A', D.A);  put('B', D.B);
 put('chipParams', D.chip);  put('chipK', D.K);          % read by the dashboard
 put('K_lqr_sim', D.K_lqr_sim);  put('K_pp_sim', D.K_pp_sim);  put('pidGains', D.pidGains);
 put('bigBenUpright', 0);          % theta1 = 0 is upright (verified by verify_bigben)
-put('bigBenReleaseDeg', 175);     % pendulum release angle, degrees (0 upright, 180 hanging)
+put('bigBenReleaseDeg', 180);     % pendulum start angle, degrees (0 upright, 180 = hanging at rest, as on the rig)
 fprintf('\nBigBen ready (R2025b). Gains: LQR %s | PP %s | PID K5 %.3f\n', ...
     mat2str(D.K_lqr_sim, 4), mat2str(D.K_pp_sim, 4), -D.pidGains.KiArm);
 

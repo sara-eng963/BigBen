@@ -43,7 +43,10 @@ m.tCapture = t(i0);  m.holdS = tt(end);
 if numel(tt) < 3, return, end
 
 above = find(abs(a) > opts.settleBand, 1, 'last');
-m.settleS = ifelse(isempty(above), 0, tt(min(above + 1, numel(tt))));
+if isempty(above), m.settleS = 0;
+elseif above >= numel(tt), m.settleS = NaN;            % still outside the band at the end of the hold: never settled
+else, m.settleS = tt(above + 1);
+end
 j = find(abs(a) <= 0.1*max(abs(a(1)), eps), 1);
 m.riseS = ifelse(isempty(j), NaN, tt(j));
 s0 = sign(a(1));  if s0 == 0, s0 = 1; end

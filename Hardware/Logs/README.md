@@ -3,7 +3,7 @@
 CSV columns: `time` s, `theta0` arm rad (0 centred), `w0` rad/s, `alpha` pendulum rad (0 upright, +-pi hanging), `w1` rad/s,
 `Vm` motor volts, `mode` (0 wait, 1 swing-up, 2 stabilisation, 3 safe stop, 4 recovery, 5 arm return), `armed`, `seq`. 1 kHz.
 All runs: ESP32 on-chip controller (Stateflow supervisor + control law), new motor, 12 V supply, 10 V cap.
-Score any log with `Control/bigben_metrics.m`; `Control/compare_sim_hardware.m` overlays one run per controller on the simulation.
+Score any log with `Control/bigben_metrics.m`; `Control/compare_sim_hardware.m` draws one clear figure per controller (the run whose swing-up is closest to the simulation, among the runs that held at least 10 s) and compares the hold statistics of all runs (`Results/sim_vs_hw/`).
 During the three final batches the pendulum was **pushed by hand while upright** (the rubric's repeatable-push test); the
 captures counted below include re-catches after those pushes and after arm-return events.
 
@@ -15,7 +15,7 @@ captures counted below include re-catches after those pushes and after arm-retur
 | PID, arm-integral (targets -2+-3.46i, -12, -20, -2) | -2.724 -1.375 -32.464 -2.959 +3.084 | `073251_814` `073333_968` `073410_211` `073446_231` `073509_176` `073527_150` | 27.5, 28.5, 15.7, 5.8, 4.8, **28.4** |
 
 (file names are `esp32_20261219_<time>.csv`). All three controllers balance on the real hardware, so the "at least 2 of 3" item is met with three.
-Selected for the sim-versus-hardware figures (`evidence.mat`): LQR `070306_822`, PP `072903_788`, PID `073527_150`.
+The sim-versus-hardware figures use all six runs listed above for each controller (the log ids are written in `Control/compare_sim_hardware.m`).
 
 Honest reading of the numbers:
 - A "hold" ends when the pendulum falls, the arm reaches its 145 deg soft limit (ARM RETURN, then swing-up and capture again) or the run ends.
@@ -28,9 +28,22 @@ Honest reading of the numbers:
 ARM RETURN firmware). `050710_605` is the 11 s run with three re-catches. Kept as the record of how the swing-up values in
 `Control/design_swingup.m` were found.
 
+## Later batches without pushes (the design gains and the exact swing-up values of `Control/design_swingup.m`, no hand pushes)
+| Controller | Logs | Result |
+| --- | --- | --- |
+| LQR | `110643_157` `110755_066` `110916_681` | caught 3 of 3: longest holds 19.0 s (the arm wrapped to 270 deg and the run ended), 26.5 s and 25.4 s (run limit) |
+| PID | `110718_483` `110840_278` | caught 2 of 2: longest holds 28.2 s and 14.3 s |
+| Pole placement | `110711_010` `110832_982` `110953_157` | **0 of 3**: the arm ran to the 170 deg abort within 0.5 to 1 s, before any capture |
+
+A further batch of five runs (pole placement and PID, about 11:16 to 11:17) aborted the same way, within 0.5 s of the start; those logs are not kept.
+Of the 13 runs of these last two batches, 8 failed at start-up. The cause was not isolated: the swing-up law does not depend on the stabiliser,
+and earlier runs of the day started up correctly far more often (about 2 failures in 11). Untested candidates: the resting position of the arm after the
+previous aborted run (the chip zeroes the arm encoder at reset), a loose arm coupling, and supply sag under the 10 V pulses.
+`110840_278` is the run shown in `Results/report/fig9_3_hardware_modes.png` (swing-up, capture, hold, arm return, re-catch).
+
 ## Not kept
 A first pole-placement batch with more aggressive poles (Ts 3 s, -15 / -60) saturated the motor 24-73 % of the time and held at most 2.7 s;
-that is why the final pole placement uses Ts 2 s and poles -12 / -20. About 140 other trial logs were archived outside the repository.
+that is why the final pole placement uses Ts 2 s and poles -12 / -20. About 230 other trial logs (tuning and candidate batches) were archived outside the repository.
 
 Repeat the batches with `bigben_run_test("LQR", 6)` (hand on the 12 V switch), or run a single controller from the dashboard.
 
