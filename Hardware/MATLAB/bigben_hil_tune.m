@@ -12,6 +12,7 @@ arguments
     opts.gapS (1,1) double = 10
     opts.stopTime (1,1) double = 8
     opts.port (1,1) string = "COM3"
+    opts.dashPort (1,1) double = 0     % >0: stream to bigben_dashboard_viewer(port)
 end
 for c = configs(:)'
     assert(c.vmax <= 12, 'vmax above 12 V (the supply) is not allowed.');
@@ -46,9 +47,9 @@ for k = 1:numel(configs)
         try
             logFile = string(bigben_hil_run(c.controller, port=opts.port, enable=true, ...
                 gainScale=c.gainScale, fricScale=c.fricScale, vdead=c.vdead, vmax=c.vmax, ...
-                stopTime=opts.stopTime, dashboard=false, gains=getfield_default(c, 'K'), ...
+                stopTime=opts.stopTime, dashboard=false, dashPort=opts.dashPort, gains=getfield_default(c, 'K'), ...
                 swingUp=isSwing, su=optField(c, 'su', struct()), kickV=optField(c, 'kickV', 4), ...
-                armSoftDeg=optField(c, 'armSoftDeg', 100), capW0=optField(c, 'capW0', 3), brake=optField(c, 'brake', 4), capArmDeg=optField(c, 'capArmDeg', 45)));
+                armSoftDeg=optField(c, 'armSoftDeg', 100), capW0=optField(c, 'capW0', 3), brake=optField(c, 'brake', 4), capArmDeg=optField(c, 'capArmDeg', 45), capBand=optField(c, 'capBand', 0), vmaxStab=optField(c, 'vmaxStab', NaN), bemf=logical(optField(c, 'bemf', false))));
         catch err
             say('BATCH ABORTED: trial failed (check ESP32 USB and 12 V).');
             error('bigben_hil_tune:TrialFailed', ...
@@ -56,6 +57,11 @@ for k = 1:numel(configs)
         end
         say(hdr, 'TRIAL OVER. Catch the pendulum, centre the arm, stay clear.');
         s = scoreLog(logFile);
+        armAbort = optField(c, 'armAbortDeg', optField(c, 'armSoftDeg', 100) + 20);   % default: soft limit + 20 deg (coasting after a stop)
+        if s.armMax >= armAbort
+            say(sprintf('BATCH ABORTED: arm went past %.0f deg.', armAbort));
+            error('bigben_hil_tune:ArmRunaway', 'Trial %d: arm reached %.0f deg (>= %.0f). Batch stopped for safety.', trial, s.armMax, armAbort);
+        end
         row = table(trial, string(c.controller), string(tagOf(c)), c.gainScale, c.fricScale, c.vdead, c.vmax, ...
             s.longest, s.total, s.nAttempts, s.armRange, s.satFrac, s.armMax, s.tCap, logFile, ...
             'VariableNames', {'trial','controller','tag','gainScale','fricScale','vdead','vmax', ...

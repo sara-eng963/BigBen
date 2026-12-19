@@ -8,7 +8,7 @@ cfg.Ts       = 0.01;      % s, telemetry period (100 Hz). MUST equal SAMPLE_US i
                           % 200 Hz did not fit: the MATLAB loop needs about 5-8 ms per step.
 
 % Encoders (from the working logger)
-cfg.armCpr   = 1480;      % arm counts per revolution
+cfg.armCpr   = 1500;      % arm counts per revolution (new motor; was 1480)
 cfg.pendCpr  = 600*4;     % pendulum: 600 PPR x4 quadrature = 2400 counts/rev
 cfg.armSign  = 1;         % model theta0 = armSign * raw  (ARM_SIGN in the logger)
 cfg.pendSign = 1;         % PEND_SIGN in the logger; model theta1 = pi - pendSign*raw

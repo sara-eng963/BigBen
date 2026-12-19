@@ -1,25 +1,56 @@
-% Load the actual BigBen plant and prepare all three controller modes.
-bigBenRoot = fileparts(mfilename('fullpath'));
-addpath(bigBenRoot, fullfile(bigBenRoot,'Modeling'), ...
-    fullfile(bigBenRoot,'Modeling','Subsystems'), ...
-    fullfile(bigBenRoot,'Control'), fullfile(bigBenRoot,'URDF'), ...
-    fullfile(bigBenRoot,'URDF','BigBen','meshes'));
-addpath(fullfile(bigBenRoot,'Modeling','Analytical (lagrangian)'));
+function start_bigben(action)
+%START_BIGBEN The one entry point of the BigBen project (MATLAB R2025b).
+%   start_bigben               prepare paths, parameters and gains, then print the menu
+%   start_bigben simulate      ... and open the hybrid simulation model
+%   start_bigben dashboard     ... and open the real-time dashboard with the 3-D digital twin
+%   start_bigben verify        ... and run the self-check (verify_bigben)
+%   start_bigben results       ... and regenerate the simulation metrics table and plots
+%
+% Everything is computed from furuta_parameters.m (plant), Control/design_controllers.m (PID, pole
+% placement, LQR) and Control/design_swingup.m (swing-up and supervisor values), so the model, the
+% ESP32 and the dashboard always use the same numbers.
+arguments
+    action (1,1) string {mustBeMember(action, ["", "simulate", "dashboard", "verify", "results"])} = ""
+end
+assert(strcmp(version('-release'), '2025b'), 'BigBen targets MATLAB R2025b (running R%s).', version('-release'));
+
+root = fileparts(mfilename('fullpath'));
+addpath(root, fullfile(root, 'Modeling'), fullfile(root, 'Modeling', 'Subsystems'), ...
+    fullfile(root, 'Modeling', 'Analytical (lagrangian)'), fullfile(root, 'Control'), ...
+    fullfile(root, 'Hardware'), fullfile(root, 'Hardware', 'MATLAB'), ...
+    fullfile(root, 'URDF'), fullfile(root, 'URDF', 'BigBen', 'meshes'));
+
+%% Plant, swing-up / supervisor values and the three controllers -> base workspace (read by the models)
 fit = furuta_parameters();
-bigBenReleaseDeg = 175; % 0 upright, 180 hanging. Use 5 for balance tests.
+S = design_swingup();
+D = design_controllers(print=false);
+put('bigBenRoot', root);
+put('fit', fit);
+put('motor', struct('Rm', fit.Rm, 'Kt', fit.Kt, 'Ke', fit.Ke));
+for f = string(fieldnames(S)).'
+    put(f, S.(f));
+end
+put('swingup', S.swingup);
+put('A', D.A);  put('B', D.B);
+put('chipParams', D.chip);  put('chipK', D.K);          % read by the dashboard
+put('K_lqr_sim', D.K_lqr_sim);  put('K_pp_sim', D.K_pp_sim);  put('pidGains', D.pidGains);
+put('bigBenUpright', 0);          % theta1 = 0 is upright (verified by verify_bigben)
+put('bigBenReleaseDeg', 175);     % pendulum release angle, degrees (0 upright, 180 hanging)
+fprintf('\nBigBen ready (R2025b). Gains: LQR %s | PP %s | PID K5 %.3f\n', ...
+    mat2str(D.K_lqr_sim, 4), mat2str(D.K_pp_sim, 4), -D.pidGains.KiArm);
 
-bigBenData = load(fullfile(bigBenRoot,'Modeling','Linearization','linsys2.mat'), ...
-    'linsys2','plantEvidence');
-bigBenUpright = bigBenData.plantEvidence.operatingOutputs(3);
-[A,B,motor,K_pp_sim,K_lqr_sim,pidGains] = prepareBigBen(bigBenData.linsys2);
-design_simscape_swingup
-fprintf('\nBigBen gains loaded. Selector: 1 PID, 2 pole placement, 3 LQR, 4 zero volts. Hybrid also has 5 swing-up and 6 Stateflow.\n');
-fprintf('Raw pendulum upright: %.9g rad. Set a release angle relative to this value.\n', bigBenUpright);
+switch action
+    case "simulate",  open_system('BigBen_Hybrid');
+    case "dashboard", BigBenDashboard();
+    case "verify",    evalin('base', 'verify_bigben');
+    case "results",   run_simulations();
+    otherwise
+        fprintf(['\nWhat next?\n  start_bigben simulate    open BigBen_Hybrid (selector 1 PID, 2 PP, 3 LQR, 4 zero V, 5 swing-up, 6 hybrid)\n' ...
+            '  start_bigben dashboard   real-time dashboard + 3-D digital twin (hardware or replay)\n' ...
+            '  start_bigben verify      self-check\n  start_bigben results     simulation metrics table and plots\n']);
+end
+end
 
-function [A,B,motor,K_pp_sim,K_lqr_sim,pidGains] = prepareBigBen(linsys1)
-    % The existing analysis expects this variable name for its input.
-    analyze_simscape_linearization
-    design_simscape_pole_placement
-    design_simscape_lqr
-    design_simscape_pid
+function put(name, value)
+assignin('base', char(name), value);
 end

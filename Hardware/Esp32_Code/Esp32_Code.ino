@@ -4,7 +4,7 @@
 //                        Z         zero both counters (only while disabled)
 //                        R         clear a latched fault (only while disabled)
 //                        !         emergency stop (single character, immediate)
-// Telemetry 200 Hz: T,seq,t_us,armCounts,pendCounts,appliedV,enabled,fault,invArm,invPend
+// Telemetry 100 Hz: T,seq,t_us,armCounts,pendCounts,appliedV,enabled,fault,invArm,invPend
 // Faults: 1 watchdog, 2 arm limit, 3 stop command.
 #include <Arduino.h>
 #include <esp_arduino_version.h>
@@ -23,8 +23,8 @@ const uint32_t SAMPLE_US = 10000;        // 100 Hz
 const uint32_t WATCHDOG_US = 50000;     // 50 ms without 'U' -> motor off
 const float SUPPLY_V = 12.0f;           // 100 % duty = this voltage (measure it)
 const float MAX_V = 12.0f;              // = supply; the PC-side model sets the real cap per run
-const int ARM_CPR = 1480;
-const float ARM_LIMIT_DEG = 120.0f;     // each side of the zero; set to your real limit
+const int ARM_CPR = 1500;               // new motor (was 1480)
+const float ARM_LIMIT_DEG = 200.0f;     // each side of the zero; hard backstop above the PC-side 180 deg soft limit
 const int32_t ARM_LIMIT_COUNTS = (int32_t)(ARM_CPR * ARM_LIMIT_DEG / 360.0f);
 const int ARM_SIGN = 1, PEND_SIGN = 1;  // same as the logger
 

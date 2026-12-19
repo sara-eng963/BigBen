@@ -20,12 +20,15 @@ classdef BigBenHardware < matlab.System
         SimMode = false      % software test only: no serial port, fixed fake measurement
         SimTheta0 = 0        % SimMode arm angle (rad)
         SimTheta1 = pi       % SimMode pendulum angle, model coordinates (pi = hanging)
-        DrawEvery = 20       % dashboard refresh every N steps (0 = off)
+        DrawEvery = 20       % in-loop dashboard refresh every N steps (0 = off; stalls the loop)
+        DashPort = 0         % >0: stream every sample over local UDP to bigben_dashboard_viewer
         Ts = 0.005           % s, must equal the firmware telemetry period
     end
 
     properties (Access = private)
         sp = []
+        udp = []
+        udpAddr = []
         cfg
         fresh = false
         meas = zeros(7,1)
@@ -47,6 +50,7 @@ classdef BigBenHardware < matlab.System
     methods (Access = protected)
         function setupImpl(obj)
             obj.cfg = bigben_hw_config();
+            if obj.DashPort > 0, obj.udp = java.net.DatagramSocket(); obj.udpAddr = java.net.InetAddress.getByName("127.0.0.1"); end
             obj.logData = zeros(24000, 11);
             obj.logN = 0; obj.fresh = false; obj.prevSeq = NaN; obj.prevT = NaN;
             obj.prevX = [0; 0]; obj.w = [0; 0]; obj.t0 = NaN; obj.skipped = 0;
@@ -97,6 +101,13 @@ classdef BigBenHardware < matlab.System
             live = struct('t', y(7), 'theta0', y(1), 'w0', y(2), 'alpha', y(3), ...
                 'w1', y(4), 'u', u, 'mode', mode, 'enabled', y(6), 'fault', y(5));
             setappdata(0, 'BigBenLive', live);
+            if ~isempty(obj.udp)
+                try
+                    msg = int8(sprintf('%.5f,%.5f,%.5f,%.5f,%.5f,%.4f,%d,%d,%d', y(7), y(1), y(2), y(3), y(4), u, mode, y(6), y(5)));
+                    obj.udp.send(java.net.DatagramPacket(msg, numel(msg), obj.udpAddr, int32(obj.DashPort)));
+                catch
+                end
+            end
             if obj.DrawEvery > 0 && mod(obj.stepCount, obj.DrawEvery) == 0
                 bigben_dashboard(live);
             end
@@ -104,6 +115,7 @@ classdef BigBenHardware < matlab.System
         end
 
         function releaseImpl(obj)
+            if ~isempty(obj.udp), try, obj.udp.close(); catch, end, obj.udp = []; end
             if ~obj.SimMode && ~isempty(obj.sp)
                 try, writeline(obj.sp, "U0"); writeline(obj.sp, "E0"); writeline(obj.sp, "E0"); catch, end
                 try, delete(obj.sp); catch, end

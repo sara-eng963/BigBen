@@ -83,10 +83,11 @@ tip = H.Lp * [sin(live.alpha), cos(live.alpha)];
 set(H.rod, 'XData', [0 tip(1)], 'YData', [0 tip(2)]);
 set(H.bob, 'XData', tip(1), 'YData', tip(2));
 
-names = {'SWING-UP', 'STABILIZATION', 'SAFE STOP'};
-colors = [0.98 0.70 0.25; 0.45 0.80 0.45; 0.90 0.30 0.30];
+names = {'SWING-UP', 'STABILIZATION', 'SAFE STOP', 'RECOVERY', 'WAIT'};
+colors = [0.98 0.70 0.25; 0.45 0.80 0.45; 0.90 0.30 0.30; 0.60 0.70 0.95; 0.80 0.80 0.80];
 m = round(live.mode);
-if m >= 1 && m <= 3
+if m == 0, m = 5; end                  % on-chip supervisor: 0 = WAIT (settling after reset)
+if m >= 1 && m <= 5
     set(H.mode, 'String', ['MODE: ' names{m}], 'BackgroundColor', colors(m, :));
 end
 if live.enabled, mot = 'MOTOR ENABLED'; else, mot = 'MOTOR DISABLED (dry run or stopped)'; end
