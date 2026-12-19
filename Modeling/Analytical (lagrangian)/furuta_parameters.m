@@ -19,24 +19,27 @@ if nargin == 0
 end
 parameterMode = "identified";
 
-% Team identification, SI units. J0 is about the drive axis without
-% the pendulum. The J1 terms are through the pendulum COM.
-p.J0 = 0.0048619;
-p.b0 = 0.0054555;
-p.Fc0 = 0.14609;
-p.Rm = 3.711;
+% Team identification of the NEW motor (December 2026), SI units. J0 is
+% about the drive axis without the pendulum. The J1 terms are through the
+% pendulum COM. Estimated: J0, Ke, b0, Fc0, Fc1, b1. Fixed: Kt, Rm and the
+% pendulum geometry. The earlier (old-motor) fit is in the Git history.
+p.J0 = 0.0032761;
+p.b0 = 0.011848;
+p.Fc0 = 0.068534;
+p.Rm = 6.4;
 p.Kt = 0.45837;
-p.Ke = 0.45482;
+p.Ke = 0.2839;
 p.m1 = 0.0248;
 p.L0 = 0.0768;
 p.l1 = 0.031;
 p.g = 9.81;
-p.J1r = 4.05622e-5;
-p.J1t = 4.05622e-5;
+pivotInertia = 6.4395e-5;                 % pendulum inertia about its pivot
+p.J1r = pivotInertia - p.m1*p.l1^2;       % through the pendulum COM
+p.J1t = p.J1r;
 p.J1a = 0;
-p.b1 = 1.3008e-5;
-p.Fc1 = 1.7515e-4;
-p.eps0 = 0.05;
+p.b1 = 3.1911e-08;
+p.Fc1 = 0.00041702;
+p.eps0 = 0.05;                            % numerical friction transition widths
 p.eps1 = 0.05;
 
 %% 3. Build Parameter Vector
